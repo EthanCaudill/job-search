@@ -1,4 +1,5 @@
 // Builds the HTML dashboard + CSV export.
+import { CATEGORIES, jobCategory } from './category.js';
 
 const csvCell = (v) => {
   const s = Array.isArray(v) ? v.join('; ') : v == null ? '' : String(v);
@@ -34,26 +35,31 @@ export function toCSV(jobs) {
   return '﻿' + lines.join('\r\n');
 }
 
-function manualLinks(kw) {
+function manualLinks(kw, home, maxMiles) {
   const q = encodeURIComponent(kw);
   const p = kw.replace(/\s+/g, '+');
+  const r = Math.min(100, maxMiles || 50);
+  const st = home ? home.split(',').pop().trim() : '';
+  const near = home
+    ? [
+        [`Indeed — within ${r} mi of ${home}`, `https://www.indeed.com/jobs?q=${p}&l=${encodeURIComponent(home)}&radius=${r}&fromage=14`],
+        [`LinkedIn — within ${r} mi of ${home}`, `https://www.linkedin.com/jobs/search/?keywords=${q}&location=${encodeURIComponent(home)}&distance=${r}&f_E=1%2C2&f_TPR=r1209600`],
+        [`ZipRecruiter — within ${r} mi of ${home}`, `https://www.ziprecruiter.com/jobs-search?search=${q}&location=${encodeURIComponent(home)}&radius=${r}&days=14`],
+        [`Dice — within ${r} mi of ${home}`, `https://www.dice.com/jobs?q=${q}&location=${encodeURIComponent(home)}&radius=${r}&radiusUnit=mi&filters.postedDate=SEVEN`],
+        ['Google Jobs — near you', `https://www.google.com/search?q=${q}+jobs+near+${encodeURIComponent(home)}&ibp=htl;jobs`],
+        [`USAJobs — ${st}`, `https://www.usajobs.gov/search/results/?k=software&l=${encodeURIComponent(st)}`],
+      ]
+    : [];
   return [
-    ['Indeed — within 100 mi of Lexington', `https://www.indeed.com/jobs?q=${p}&l=Lexington%2C+KY&radius=100&fromage=14`],
+    ...near,
     ['Indeed — Remote', `https://www.indeed.com/jobs?q=${p}&l=Remote&fromage=14`],
-    ['LinkedIn — within 100 mi of Lexington', `https://www.linkedin.com/jobs/search/?keywords=${q}&location=Lexington%2C%20Kentucky&distance=100&f_E=1%2C2&f_TPR=r1209600`],
     ['LinkedIn — Remote', `https://www.linkedin.com/jobs/search/?keywords=${q}&location=United%20States&f_WT=2&f_E=1%2C2&f_TPR=r1209600`],
-    ['Glassdoor — Kentucky', `https://www.glassdoor.com/Job/jobs.htm?sc.keyword=${q}&locKeyword=Kentucky&fromAge=14`],
     ['Glassdoor — Remote', `https://www.glassdoor.com/Job/jobs.htm?sc.keyword=${q}&remoteWorkType=1&fromAge=14`],
-    ['ZipRecruiter — within 100 mi of Lexington', `https://www.ziprecruiter.com/jobs-search?search=${q}&location=Lexington%2C+KY&radius=100&days=14`],
     ['ZipRecruiter — Remote', `https://www.ziprecruiter.com/jobs-search?search=${q}&location=Remote+%28USA%29&days=14`],
-    ['Dice — within 100 mi of Lexington', `https://www.dice.com/jobs?q=${q}&location=Lexington,%20KY&radius=100&radiusUnit=mi&filters.postedDate=SEVEN`],
     ['Dice — Remote', `https://www.dice.com/jobs?q=${q}&filters.workplaceTypes=Remote&filters.postedDate=SEVEN`],
-    ['Google Jobs', `https://www.google.com/search?q=${q}+jobs+near+Lexington+KY+OR+Cincinnati+OR+remote&ibp=htl;jobs`],
     ['Built In — Remote entry-level', 'https://builtin.com/jobs/remote/dev-engineering/entry-level'],
     ['Wellfound (startups)', 'https://wellfound.com/role/r/software-engineer'],
-    ['Handshake (EKU)', 'https://app.joinhandshake.com/stu/postings'],
-    ['USAJobs — Kentucky', `https://www.usajobs.gov/search/results/?k=software&l=Kentucky`],
-    ['Kentucky Career Center', 'https://kcc.ky.gov/'],
+    ['Handshake (students)', 'https://app.joinhandshake.com/stu/postings'],
   ];
 }
 
@@ -62,21 +68,6 @@ export const jobKey = (j) => {
   const n = (s = '') => s.toLowerCase().replace(/\b(inc|llc|ltd|corp|corporation|co)\b\.?/g, '').replace(/[^a-z0-9]/g, '');
   return `${n(j.company)}|${n(j.title)}`;
 };
-
-/** Job category from the title, for the category tabs in the report. Order matters. */
-export const CATEGORIES = ['Software Engineering', 'AI / ML', 'Data', 'DevOps & Cloud', 'QA & Testing', 'IT & Support', 'Other'];
-export function jobCategory(title = '') {
-  const t = title.toLowerCase();
-  if (/data (engineer|analyst|integration|scien|platform)|analytics|\betl\b|\bdba\b|database admin/.test(t)) return 'Data';
-  if (/machine learning|\bml engineer|research engineer|forward deployed/.test(t)) return 'AI / ML';
-  if (/full.?stack|front.?end|back.?end|\bweb\b|software (engineer|developer|engineering)|applications? developer|programmer|developer|wordpress|laravel|angular|react|product engineer|mobile|flutter|electron/.test(t))
-    return 'Software Engineering';
-  if (/\bqa\b|test|sdet|quality/.test(t)) return 'QA & Testing';
-  if (/devops|\bsre\b|site reliability|cloud|platform|infrastructure|deployment|performance engineer/.test(t)) return 'DevOps & Cloud';
-  if (/support|help ?desk|technician|admin|network|\bit\b|cyber|security|linux|systems? engineer/.test(t)) return 'IT & Support';
-  if (/\bai\b/.test(t)) return 'AI / ML';
-  return 'Other';
-}
 
 export function toHTML(jobs, meta) {
   const data = JSON.stringify(
@@ -93,7 +84,7 @@ export function toHTML(jobs, meta) {
       gpaReq: j.gpaReq || null, trust: j.trust || 'ok', trustFlags: j.trustFlags || [], live: j.live || 'unknown',
     })),
   ).replace(/</g, '\\u003c');
-  const links = manualLinks(meta.manualKeywords)
+  const links = manualLinks(meta.manualKeywords, meta.home, meta.maxMiles)
     .map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`)
     .join('');
   const sourceStats = Object.entries(meta.sourceCounts)
@@ -153,7 +144,7 @@ select.status{padding:4px 6px;font-size:13px}
 .cat.on{background:var(--accent);border-color:var(--accent);color:#fff}.cat .n{font-weight:400;opacity:.8;margin-left:4px}
 </style></head><body>
 <header><h1>Job Matches — In-person &amp; Remote</h1>
-<div class="sub">Generated ${meta.generated} · ${jobs.length} matches (${meta.newCount} new since last run) · ranked by fit with your resume</div>
+<div class="sub">Generated ${meta.generated} · ${jobs.length} matches (${meta.newCount} new since last run) · ranked by fit with your resume${meta.home ? ` · in-person within ${meta.maxMiles} mi of ${meta.home}` : ' · remote only'}</div>
 <div class="stats">${sourceStats}</div></header>
 <div class="bar"><div class="tabs"><button class="tab on" id="tabMatches">Matches</button><button class="tab" id="tabApplied">Applied</button></div><div class="cats" id="cats"></div><div class="controls" id="controls">
 <input type="search" id="q" placeholder="Search title, company, skill…">
@@ -166,6 +157,7 @@ select.status{padding:4px 6px;font-size:13px}
 <label class="ck"><input type="checkbox" id="hideRisky" checked> Hide risky</label>
 <label class="ck"><input type="checkbox" id="onlyOk"> Verified only</label>
 <label class="ck"><input type="checkbox" id="showApplied"> Show applied</label>
+${meta.maxMiles ? `<label class="ck" title="In-person and hybrid jobs farther than this are hidden. Remote jobs always show.">Within <input type="number" id="maxMi" min="5" max="${meta.maxMiles}" step="5" value="${meta.maxMiles}" style="width:68px" aria-label="Maximum miles for in-person jobs"> mi</label>` : '<input type="hidden" id="maxMi" value="">'}
 <label class="ck" title="Hide jobs whose required GPA is above the GPA you enter"><input type="checkbox" id="gpaOn"> Hide GPA above</label><input type="number" id="gpa" step="0.01" min="0" max="4" placeholder="Your GPA" aria-label="Your GPA" style="width:76px">
 <span id="count" class="sub"></span></div></div>
 <main>
@@ -188,6 +180,8 @@ function myGpa(){const v=parseFloat($('gpa').value);return isFinite(v)&&v>0&&v<=
 const gpaOver=j=>{const g=myGpa();return !!(j.gpaReq&&g!=null&&j.gpaReq.gpa>g)};
 const gpaHidden=j=>$('gpaOn').checked&&gpaOver(j)&&!j.gpaReq.preferred;
 function gpaChip(j){if(!j.gpaReq)return'';const t=(j.gpaReq.preferred?'Prefers ':'Requires ')+j.gpaReq.gpa+' GPA';return '<span class="f'+(gpaOver(j)?' warn':'')+'">'+esc(t)+'</span>'}
+// ---- Miles filter: in-person / hybrid jobs farther than this are hidden (remote-OK jobs always show) ----
+const tooFar=j=>{const m=parseFloat($('maxMi').value);return isFinite(m)&&j.distanceMi!=null&&j.distanceMi>m&&!/Remote/.test(j.where)};
 function card(j){
  const wm={remote:'Fully remote',hybrid:'Hybrid',onsite:'On-site',unknown:''}[j.workMode];
  const atsTip={Greenhouse:'Quick apply (Greenhouse, 1 page)',Lever:'Quick apply (Lever, 1 page)',Ashby:'Quick apply (Ashby, 1 page)',Workday:'Workday (needs account)',LinkedIn:'',iCIMS:'iCIMS (needs account)'}[j.ats]||'';
@@ -261,16 +255,16 @@ function renderCats(){const open=JOBS.filter(j=>$('showApplied').checked||!appli
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;CAT=b.dataset.cat;try{localStorage.setItem('jobsearch.cat',CAT)}catch(e){}render()});
 function render(){const q=$('q').value.toLowerCase(),w=$('where').value,s=$('src').value,min=+$('min').value||0;
  $('tabMatches').textContent='Matches ('+JOBS.filter(j=>!appliedFor(j)).length+')';renderCats();
- let r=JOBS.filter(j=>($('showApplied').checked||!appliedFor(j))&&(CAT==='All'||j.cat===CAT)&&j.score>=min&&(!w||j.where.includes(w))&&(!s||j.sources.some(x=>x.name===s))&&(!$('onlyNew').checked||j.isNew)&&(!$('hasPay').checked||j.payText)&&(!$('hideRisky').checked||j.trust!=='risky')&&(!$('onlyOk').checked||j.trust==='ok')&&!gpaHidden(j)&&
+ let r=JOBS.filter(j=>($('showApplied').checked||!appliedFor(j))&&(CAT==='All'||j.cat===CAT)&&j.score>=min&&(!w||j.where.includes(w))&&(!s||j.sources.some(x=>x.name===s))&&(!$('onlyNew').checked||j.isNew)&&(!$('hasPay').checked||j.payText)&&(!$('hideRisky').checked||j.trust!=='risky')&&(!$('onlyOk').checked||j.trust==='ok')&&!gpaHidden(j)&&!tooFar(j)&&
   (!q||(j.title+' '+j.company+' '+j.techAsked.join(' ')+' '+j.location+' '+j.snippet).toLowerCase().includes(q)));
  const so=$('sort').value;r.sort(so==='new'?(a,b)=>(b.postedAt||'').localeCompare(a.postedAt||''):so==='pay'?(a,b)=>b.payAnnual-a.payAnnual:(a,b)=>b.score-a.score);
- const gh=JOBS.filter(j=>gpaHidden(j)&&($('showApplied').checked||!appliedFor(j))).length;$('count').textContent=r.length+' shown'+(gh?' · '+gh+' hidden by GPA':'');$('list').innerHTML=r.map(card).join('')||'<div class="empty">No jobs match these filters.</div>';}
+ const gh=JOBS.filter(j=>gpaHidden(j)&&($('showApplied').checked||!appliedFor(j))).length;const far=JOBS.filter(j=>tooFar(j)&&($('showApplied').checked||!appliedFor(j))).length;$('count').textContent=r.length+' shown'+(gh?' · '+gh+' hidden by GPA':'')+(far?' · '+far+' too far':'');$('list').innerHTML=r.map(card).join('')||'<div class="empty">No jobs match these filters.</div>';}
 // GPA settings are remembered in this browser; the first visit uses config.json's maxGpaRequired.
 (function(){let g=null;try{g=JSON.parse(localStorage.getItem('jobsearch.gpa')||'null')}catch(e){}
  if(!g)g={on:DEFAULT_GPA!=null,value:DEFAULT_GPA!=null?String(DEFAULT_GPA):''};$('gpaOn').checked=!!g.on;$('gpa').value=g.value||''})();
 function saveGpa(){try{localStorage.setItem('jobsearch.gpa',JSON.stringify({on:$('gpaOn').checked,value:$('gpa').value}))}catch(e){}}
 $('gpa').addEventListener('input',()=>{if(myGpa()!=null&&!$('gpaOn').checked)$('gpaOn').checked=true;saveGpa()});$('gpaOn').addEventListener('input',saveGpa);
-['q','where','src','sort','min','onlyNew','hasPay','hideRisky','onlyOk','showApplied','gpaOn','gpa'].forEach(id=>$(id).addEventListener('input',render));render();renderApplied();
+['q','where','src','sort','min','onlyNew','hasPay','hideRisky','onlyOk','showApplied','gpaOn','gpa','maxMi'].forEach(id=>$(id).addEventListener('input',render));render();renderApplied();
 try{if(localStorage.getItem('jobsearch.tab')==='applied')showTab('applied')}catch(e){}
 </script></body></html>`;
 }

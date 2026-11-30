@@ -2,13 +2,19 @@
   "name": "job-search",
   "version": "1.0.0",
   "private": true,
-  "description": "Personal job search automation: Kentucky + remote jobs matched against my resume",
+  "description": "Find computer-science jobs near you (any US city, your own commute radius) or fully remote, ranked against your resume",
   "type": "module",
   "scripts": {
+    "start": "node setup.js",
     "search": "node search.js",
-    "quick": "node search.js --quick"
+    "quick": "node search.js --quick",
+    "report": "node build-report.js --open"
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "mammoth": "^1.8.0",
+    "pdf-parse": "^1.1.1"
   }
 }

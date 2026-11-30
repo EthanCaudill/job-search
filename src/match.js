@@ -1,30 +1,35 @@
 // Location/level filtering and resume-match scoring.
-import { distanceFromHome } from './geo.js';
+import { distanceFromHome, STATE_FULL } from './geo.js';
+import { skillRegex } from './skills.js';
+import { jobCategory } from './category.js';
 
-const US_OK = /united states|\busa?\b|u\.s\.|north america|americas|anywhere|worldwide|global|kentucky|\bky\b|\best\b|eastern time|^remote$|remote \(?us/i;
+const US_OK = /united states|\busa?\b|u\.s\.|north america|americas|anywhere|worldwide|global|\best\b|eastern time|central time|mountain time|pacific time|^remote$|remote \(?us/i;
 const NON_US = /europe|\beu\b|emea|\buk\b|united kingdom|england|canada|latam|latin america|mexico|brazil|argentina|colombia|india|apac|asia|australia|germany|france|spain|poland|netherlands|portugal|philippines|africa|israel|ireland|singapore|japan|romania|ukraine|turkey|pakistan|ontario|toronto|vancouver|british columbia|quebec|montreal|alberta|calgary|ottawa|london(?!,? ky)/i;
-const STATES = /\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b/i;
+const STATES = /\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b/i;
 
-/** Remote job on a remote board that names specific states (not KY) may require living there. */
-export function stateRestricted(job) {
-  if (!job.remote || job.source === 'LinkedIn') return false;
-  const loc = job.location || '';
-  return STATES.test(loc) && !/kentucky|\bky\b|united states|\busa?\b|anywhere|any state/i.test(loc);
+/** Location names your home state ("Kentucky", "Lexington, KY"). */
+export function inHomeState(loc = '', cfg) {
+  const st = cfg.local?.homeState;
+  if (!st) return false;
+  const name = (STATE_FULL[st] || '').toLowerCase();
+  return (!!name && loc.toLowerCase().includes(name)) || new RegExp('(^|[,\\s])' + st + '\\b').test(loc);
 }
 
-export function isKentucky(loc = '', cfg) {
-  if (/\bkentucky\b/i.test(loc) || /,\s*KY\b/.test(loc) || /\bKY\b/.test(loc)) return true;
-  return false;
+/** Remote job on a remote board that names specific states (not yours) may require living there. */
+export function stateRestricted(job, cfg) {
+  if (!job.remote || job.source === 'LinkedIn') return false;
+  const loc = job.location || '';
+  return STATES.test(loc) && !inHomeState(loc, cfg) && !/united states|\busa?\b|anywhere|any state/i.test(loc);
 }
 
 /**
  * Is this job within commuting range of home? Returns {miles, city} when in range,
- * {unknown:true} for a Kentucky location we can't place, or null when out of range / not local.
+ * {unknown:true} for a home-state location we can't place, or null when out of range / not local.
  */
 export function localInfo(loc = '', cfg) {
   const d = distanceFromHome(loc, cfg);
   if (d) return d.miles <= cfg.local.maxMiles ? d : null;
-  return isKentucky(loc, cfg) ? { unknown: true, city: loc } : null;
+  return inHomeState(loc, cfg) ? { unknown: true, city: loc } : null;
 }
 
 export function remoteUSOk(job) {
@@ -38,7 +43,7 @@ export function remoteUSOk(job) {
 const REMOTE_ONLY_BOARDS = new Set(['Remotive', 'RemoteOK', 'Himalayas', 'Jobicy', 'We Work Remotely']);
 
 /**
- * Outside Kentucky a job must be FULLY remote (no hybrid, no on-site).
+ * Outside the commuting radius a job must be FULLY remote (no hybrid, no on-site).
  * The description wins over board labels: LinkedIn's "remote" filter lets on-site jobs through.
  */
 export function strictlyRemote(job) {
@@ -70,7 +75,6 @@ export function gpaRequirement(text = '') {
   return best;
 }
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Returns null if the job should be dropped, else the job with score + reasons. */
 export function evaluate(job, cfg) {
@@ -99,13 +103,18 @@ export function evaluate(job, cfg) {
   const matched = [];
   let skillPts = 0;
   for (const [skill, w] of Object.entries(cfg.resumeSkills)) {
-    const re = new RegExp(`(^|[^a-z0-9])${esc(skill)}(?![a-z0-9])`, 'i');
+    const re = skillRegex(skill);
     if (re.test(text)) {
       matched.push(skill);
       skillPts += w;
     }
   }
   score += Math.min(45, skillPts * 0.9);
+
+  // Computer-science roles only: drop IT support, and vague titles that barely touch the resume.
+  const cat = jobCategory(title);
+  if (cat === 'IT & Support') return null;
+  if (cat === 'Other' && matched.length < 2) return null;
 
   // Title fit (max 25)
   if (/software (engineer|developer)|full[- ]?stack|web developer|application developer|back[- ]?end|front[- ]?end|programmer/i.test(title)) {
@@ -136,7 +145,7 @@ export function evaluate(job, cfg) {
     reasons.push(`${job.yearsPreferred}+ yrs preferred (not required)`);
   }
   if (local?.unknown) {
-    reasons.push('Kentucky, distance unknown (check the commute)');
+    reasons.push(`${STATE_FULL[cfg.local.homeState] || 'Home state'}, distance unknown (check the commute)`);
   } else if (local) {
     score += 5;
     reasons.push(`${local.miles} mi from home (${local.city})`);
@@ -144,7 +153,7 @@ export function evaluate(job, cfg) {
   if (!job.description) score -= 5; // less certainty
 
   const flags = [...(job.flags || [])];
-  if (!ky && stateRestricted(job)) {
+  if (!ky && stateRestricted(job, cfg)) {
     flags.push('Remote may be limited to listed states');
     score -= 10;
   }

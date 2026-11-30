@@ -13,7 +13,7 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
 const data = join(ROOT, 'data');
 let jobs = JSON.parse(await readFile(join(data, 'latest.json'), 'utf8'));
-const cfg = JSON.parse(await readFile(join(ROOT, 'config.json'), 'utf8'));
+const cfg = (await import('./src/config.js')).loadConfig();
 const meta = existsSync(join(data, 'meta.json'))
   ? JSON.parse(await readFile(join(data, 'meta.json'), 'utf8'))
   : { newCount: jobs.filter((j) => j.isNew).length, sourceCounts: {}, manualKeywords: cfg.manualSearchKeywords, mySkills: Object.keys(cfg.resumeSkills) };

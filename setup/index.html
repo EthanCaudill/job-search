@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Search Setup</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--mute:#5f6b7a;--line:#e3e7ec;--accent:#2457d6;--good:#1b8a4a;--warn:#b26a00;--bad:#c92525;--chip:#eef2f8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#171b21;--ink:#e6e9ee;--mute:#97a3b3;--line:#2a313a;--accent:#7aa2ff;--good:#4cc584;--warn:#e0a94a;--bad:#ff6b6b;--chip:#222832}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.lead{color:var(--mute);margin:0 0 22px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+h2 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px}
+.hint{color:var(--mute);font-size:13px;margin:0 0 12px}
+label{font-weight:600;font-size:13px;display:block;margin-bottom:4px}
+input[type=text],input[type=number],input[type=search]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.city{position:relative}
+.sugg{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:9px;z-index:5;overflow:hidden;box-shadow:0 8px 24px #0002}
+.sugg button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;color:var(--ink);font:inherit;cursor:pointer}
+.sugg button:hover,.sugg button.on{background:var(--chip)}
+.picked{margin-top:8px;font-size:13px;color:var(--good)}
+.ck{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px;margin-top:10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.miles{font-size:28px;font-weight:700}
+.miles small{font-size:14px;font-weight:400;color:var(--mute)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:var(--mute)}
+.drop.over{border-color:var(--accent);color:var(--ink)}
+.drop b{color:var(--ink)}
+.status{font-size:13px;margin-top:10px}
+.status.err{color:var(--bad)}.status.ok{color:var(--good)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:4px 6px 4px 11px;font-size:13px}
+.chip select{border:0;background:transparent;color:var(--mute);font:inherit;font-size:12px;cursor:pointer}
+.chip button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+.chip button:hover{color:var(--bad)}
+.addskill{display:flex;gap:8px;margin-top:10px}
+.addskill input{flex:1}
+.btn{border:0;border-radius:10px;padding:10px 16px;font:600 14px system-ui,sans-serif;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:12px 0 0}
+a{color:var(--accent)}
+.small{font-size:12.5px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Job Search Setup</h1>
+<p class="lead">Find computer-science jobs near you or fully remote, ranked by how well they match your resume. Everything runs on this computer; your resume never leaves it.</p>
+
+<section>
+  <h2><span class="n">1</span> Where do you live?</h2>
+  <p class="hint">In-person and hybrid jobs are kept only within your commute radius. Everything else must be fully remote.</p>
+  <div class="city">
+    <label for="city">Home city</label>
+    <input type="search" id="city" placeholder="Start typing a US city, e.g. Austin, TX" autocomplete="off" aria-autocomplete="list" aria-controls="sugg">
+    <div class="sugg" id="sugg" role="listbox" hidden></div>
+  </div>
+  <div class="picked" id="picked"></div>
+  <label class="ck"><input type="checkbox" id="remoteOnly"> I only want fully remote jobs</label>
+</section>
+
+<section id="radiusBox">
+  <h2><span class="n">2</span> How far will you commute?</h2>
+  <p class="hint">Straight-line miles from home. Roads add some, so 50 miles is often about an hour's drive.</p>
+  <div class="miles"><span id="milesOut">50</span> <small>miles</small></div>
+  <input type="range" id="miles" min="5" max="250" step="5" value="50" aria-label="Commute radius in miles">
+  <div class="row small"><span>5</span><span style="margin-left:auto">250</span></div>
+</section>
+
+<section>
+  <h2><span class="n">3</span> Upload your resume</h2>
+  <p class="hint">PDF, Word (.docx) or text. Skills are read from it to rank jobs. Adjust them below: higher numbers count more.</p>
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload resume"><b>Choose a file</b> or drop it here</div>
+  <input type="file" id="file" accept=".pdf,.docx,.txt,.md" hidden>
+  <div class="status" id="upStatus"></div>
+  <div class="chips" id="skills"></div>
+  <div class="addskill">
+    <input type="text" id="newSkill" list="skillList" placeholder="Add a skill, e.g. react">
+    <datalist id="skillList"></datalist>
+    <button class="btn sec" id="addSkill" type="button">Add</button>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">4</span> Optional</h2>
+  <div class="row">
+    <div style="flex:1;min-width:180px">
+      <label for="gpa">GPA</label>
+      <input type="number" id="gpa" step="0.01" min="0" max="4" placeholder="e.g. 3.2">
+      <div class="small">Hides jobs that require a higher GPA. You can change it in the report.</div>
+    </div>
+    <div style="flex:2;min-width:240px">
+      <label for="extra">Extra search terms</label>
+      <input type="text" id="extra" placeholder="e.g. unity developer, rust engineer">
+      <div class="small">Comma-separated. Searches are also built from your top skills.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">5</span> Save and search</h2>
+  <p class="hint">A quick search takes a few minutes. A full search reads many more postings and can take up to an hour (LinkedIn is searched slowly on purpose).</p>
+  <div class="actions">
+    <button class="btn" id="save" type="button">Save settings</button>
+    <button class="btn sec" id="quick" type="button">Quick search</button>
+    <button class="btn sec" id="full" type="button">Full search</button>
+    <a id="reportLink" href="/report" target="_blank" rel="noopener" hidden>Open report</a>
+  </div>
+  <div class="status" id="saveStatus"></div>
+  <pre id="log" hidden></pre>
+</section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let home = null, skills = {}, resumeFile = null, sIdx = -1;
+
+// ---------- city search ----------
+let timer;
+$('city').addEventListener('input', () => {
+  home = null; showPicked();
+  clearTimeout(timer);
+  const q = $('city').value.trim();
+  if (q.length < 2) { $('sugg').hidden = true; return; }
+  timer = setTimeout(async () => {
+    const list = await (await fetch('/api/cities?q=' + encodeURIComponent(q))).json();
+    sIdx = -1;
+    $('sugg').innerHTML = list.map((c, i) => '<button type="button" role="option" data-i="' + i + '">' + esc(c.label) + '</button>').join('');
+    $('sugg').hidden = !list.length;
+    $('sugg').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) pick(list[+b.dataset.i]); };
+    $('sugg')._list = list;
+  }, 150);
+});
+$('city').addEventListener('keydown', (e) => {
+  const list = $('sugg')._list || [], btns = [...$('sugg').children];
+  if ($('sugg').hidden || !btns.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); sIdx = (sIdx + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length;
+    btns.forEach((b, i) => b.classList.toggle('on', i === sIdx));
+  } else if (e.key === 'Enter') { e.preventDefault(); pick(list[sIdx < 0 ? 0 : sIdx]); }
+  else if (e.key === 'Escape') $('sugg').hidden = true;
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.city')) $('sugg').hidden = true; });
+function pick(c) { if (!c) return; home = c; $('city').value = c.label; $('sugg').hidden = true; $('remoteOnly').checked = false; syncRemote(); showPicked(); }
+function showPicked() { $('picked').textContent = home ? '✓ Home set to ' + home.label : ''; }
+$('remoteOnly').addEventListener('change', syncRemote);
+function syncRemote() { const r = $('remoteOnly').checked; $('radiusBox').style.opacity = r ? .45 : 1; $('miles').disabled = r; $('city').disabled = r; }
+
+// ---------- miles ----------
+$('miles').addEventListener('input', () => { $('milesOut').textContent = $('miles').value; });
+
+// ---------- resume ----------
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); });
+$('file').onchange = () => { if ($('file').files[0]) upload($('file').files[0]); };
+async function upload(f) {
+  const st = $('upStatus'); st.className = 'status'; st.textContent = 'Reading ' + f.name + '…';
+  try {
+    const r = await fetch('/api/resume', { method: 'POST', headers: { 'x-filename': encodeURIComponent(f.name) }, body: f });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    skills = d.skills; resumeFile = d.file; renderSkills();
+    if (d.gpa != null && !$('gpa').value) $('gpa').value = d.gpa;
+    st.className = 'status ok';
+    st.textContent = '✓ Found ' + Object.keys(d.skills).length + ' skills in ' + d.file + (d.gpa != null ? ' and a ' + d.gpa + ' GPA' : '') + '. Remove any that are wrong.';
+  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
+}
+function renderSkills() {
+  const opts = (w) => [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => '<option' + (n === w ? ' selected' : '') + '>' + n + '</option>').join('');
+  const list = Object.entries(skills).sort((a, b) => b[1] - a[1]);
+  $('skills').innerHTML = list.length ? list.map(([s, w]) =>
+    '<span class="chip">' + esc(s) + '<select data-w="' + esc(s) + '" aria-label="Weight for ' + esc(s) + '">' + opts(w) + '</select><button type="button" data-x="' + esc(s) + '" aria-label="Remove ' + esc(s) + '">×</button></span>').join('')
+    : '<span class="small">No skills yet. Upload a resume or add them by hand.</span>';
+}
+$('skills').addEventListener('change', (e) => { const s = e.target.closest('[data-w]'); if (s) skills[s.dataset.w] = +s.value; });
+$('skills').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { delete skills[b.dataset.x]; renderSkills(); } });
+function addSkill() { const v = $('newSkill').value.trim().toLowerCase(); if (!v) return; skills[v] = skills[v] || 6; $('newSkill').value = ''; renderSkills(); }
+$('addSkill').onclick = addSkill;
+$('newSkill').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } });
+fetch('/api/skills').then((r) => r.json()).then((l) => { $('skillList').innerHTML = l.map((s) => '<option value="' + esc(s) + '">').join(''); });
+
+// ---------- save + search ----------
+async function save() {
+  const st = $('saveStatus');
+  if (!$('remoteOnly').checked && !home) { st.className = 'status err'; st.textContent = 'Pick your home city from the list, or check "only fully remote jobs".'; $('city').focus(); return false; }
+  if (!Object.keys(skills).length) { st.className = 'status err'; st.textContent = 'Upload a resume or add at least one skill.'; return false; }
+  const body = { home: $('remoteOnly').checked ? null : home, maxMiles: +$('miles').value, skills, gpa: $('gpa').value, extraQueries: $('extra').value, resumeFile };
+  const r = await fetch('/api/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) { st.className = 'status err'; st.textContent = d.error; return false; }
+  st.className = 'status ok'; st.textContent = '✓ Saved' + (d.home ? ': jobs within ' + d.maxMiles + ' miles of ' + d.home.label + ', plus fully remote.' : ': fully remote jobs only.');
+  return true;
+}
+$('save').onclick = save;
+async function search(quick) {
+  if (!(await save())) return;
+  const r = await fetch('/api/search?quick=' + (quick ? 1 : 0), { method: 'POST' });
+  if (!r.ok && r.status !== 409) { $('saveStatus').className = 'status err'; $('saveStatus').textContent = (await r.json()).error; return; }
+  poll();
+}
+$('quick').onclick = () => search(true);
+$('full').onclick = () => search(false);
+let polling = false;
+async function poll() {
+  if (polling) return; polling = true;
+  const tick = async () => {
+    const d = await (await fetch('/api/search')).json();
+    const busy = d.running;
+    ['quick', 'full'].forEach((id) => { $(id).disabled = busy; });
+    $('log').hidden = !d.log.length; $('log').textContent = d.log.join('\n'); $('log').scrollTop = 1e9;
+    $('reportLink').hidden = !d.hasReport;
+    if (busy) { $('saveStatus').className = 'status'; $('saveStatus').textContent = 'Searching… (' + Math.round((Date.now() - d.startedAt) / 60000) + ' min so far)'; setTimeout(tick, 2000); return; }
+    polling = false;
+    if (d.code === 0) { $('saveStatus').className = 'status ok'; $('saveStatus').textContent = '✓ Search finished.'; window.open('/report', '_blank'); }
+    else if (d.code != null) { $('saveStatus').className = 'status err'; $('saveStatus').textContent = 'The search stopped with an error. See the log above.'; }
+  };
+  tick();
+}
+
+// ---------- load saved profile ----------
+(async () => {
+  const p = await (await fetch('/api/profile')).json();
+  if (p.home) { home = { label: p.home.label, state: p.home.state, lat: p.home.lat, lon: p.home.lon }; $('city').value = p.home.label; showPicked(); }
+  else if (p.updated) { $('remoteOnly').checked = true; syncRemote(); }
+  if (p.maxMiles) { $('miles').value = p.maxMiles; $('milesOut').textContent = p.maxMiles; }
+  skills = p.skills || {}; resumeFile = p.resumeFile || null; renderSkills();
+  if (p.gpa != null) $('gpa').value = p.gpa;
+  if (p.extraQueries?.length) $('extra').value = p.extraQueries.join(', ');
+  const s = await (await fetch('/api/search')).json();
+  $('reportLink').hidden = !s.hasReport;
+  if (s.running) poll();
+})();
+</script>
+</body>
+</html>

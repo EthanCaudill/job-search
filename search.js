@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Job search automation: finds jobs within commuting range of home + remote (US) jobs, ranks them against my resume,
+// Job search automation: finds computer-science jobs within commuting range of home + fully remote (US) jobs,
+// ranks them against your resume (profile.json, made by `npm start`),
 // and writes an HTML dashboard + CSV to ./reports.
 //   node search.js            full run (~5–8 min, mostly polite LinkedIn delays)
 //   node search.js --quick    fewer queries, for testing
@@ -15,13 +16,15 @@ import { enrich, annualPay } from './src/extract.js';
 import { evaluate, dedupe, localInfo, remoteUSOk } from './src/match.js';
 import { toHTML, toCSV } from './src/report.js';
 import { vetAll, checkLive } from './src/vet.js';
+import { loadConfig } from './src/config.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
 const quick = args.has('--quick');
 const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
 
-const cfg = JSON.parse(await readFile(join(ROOT, 'config.json'), 'utf8'));
+const cfg = loadConfig();
+if (!cfg.profile) console.log('No profile.json yet: run `npm start` to set your location and upload a resume. Searching remote jobs only.');
 const titleOk = (t) => new RegExp(cfg.titleInclude, 'i').test(t) && !new RegExp(cfg.titleExclude, 'i').test(t);
 
 async function safe(name, fn) {
@@ -104,6 +107,8 @@ const meta = {
   manualKeywords: cfg.manualSearchKeywords,
   mySkills: Object.keys(cfg.resumeSkills),
   defaultGpa: cfg.maxGpaRequired ?? null,
+  home: cfg.local.home || null,
+  maxMiles: cfg.local.maxMiles || 0,
   applied: existsSync(join(dataDir, 'applied.json')) ? JSON.parse(await readFile(join(dataDir, 'applied.json'), 'utf8')) : [],
 };
 const html = toHTML(jobs, meta);

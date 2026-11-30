@@ -34,7 +34,7 @@ export async function searchLinkedIn(cfg, log, { quick = false } = {}) {
   const queries = quick ? li.queries.slice(0, 3) : li.queries;
   const searches = [];
   for (const q of queries) {
-    for (const a of cfg.local?.linkedinAnchors || [{ location: 'Kentucky' }]) searches.push({ q, location: a.location, distance: a.distance, remote: false });
+    for (const a of cfg.local?.linkedinAnchors || []) searches.push({ q, location: a.location, distance: a.distance, remote: false });
     searches.push({ q, location: 'United States', remote: true });
   }
   const found = new Map();

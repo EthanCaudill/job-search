@@ -3,20 +3,44 @@
 > Built with Claude Code. I made the product and design calls (what counts as a good match, how to
 > spot a fake "remote" job, what the dashboard should show); AI wrote most of the code under review.
 
-Finds software jobs **within commuting range of home** (any state, e.g. Cincinnati) and **fully remote (US)** jobs, ranks them against my resume, and builds a
-filterable HTML report with pay, job type, seniority, years of experience asked, degree,
-benefits, requirements/qualifications, and the tech stack each posting asks for.
+Finds **computer-science jobs** (software, web/mobile, data, AI/ML, DevOps, QA automation, security
+engineering) **within your own commute radius** of any US city, plus **fully remote (US)** jobs, ranks them
+against **your resume**, and builds a filterable HTML report with pay, job type, seniority, years of experience
+asked, degree, benefits, requirements and the tech stack each posting asks for.
 
-## Run it
+## Get started (anyone)
+
+Needs [Node.js](https://nodejs.org) 18 or newer.
 
 ```powershell
-cd C:\Users\Ethan\job-search
-node search.js --open      # full run (~30–45 min with the wide search), opens the report
-node search.js --quick     # fewer queries, ~1 min, for testing
+git clone https://github.com/EthanCaudill/job-search.git
+cd job-search
+npm install
+npm start
+```
+
+`npm start` opens a setup page at http://localhost:3977:
+
+1. **Home city:** type any US city and pick it from the list (or choose fully remote only).
+2. **Commute radius:** a miles slider. In-person and hybrid jobs farther than this are dropped.
+3. **Resume:** upload a PDF, Word (.docx) or text file. Skills are read from it and weighted by how
+   often they appear; adjust or remove any before saving. A GPA on the resume is picked up too.
+4. **Search:** a quick search takes a few minutes; a full search reads many more postings (LinkedIn is
+   searched slowly on purpose) and can take up to an hour. The report opens when it finishes.
+
+Your resume is read on your own computer and never uploaded anywhere. Only the extracted skills,
+home city and settings are saved, in `profile.json` (git-ignored).
+
+After setup you can also run it from a terminal:
+
+```powershell
+npm run search            # full run, writes the report
+npm run quick             # fewer queries, for testing
+npm run report            # rebuild and open the report from the last results
 ```
 
 Output:
-- `reports/latest.html`: the dashboard (search, filter KY/Remote, sort by match/newest/pay, "new only")
+- `reports/latest.html`: the dashboard (search, filter in-person/remote, miles, GPA, sort by match/newest/pay)
 - `reports/jobs-YYYY-MM-DD.csv`: the same data for Excel/Sheets
 - `data/latest.json`: raw results
 - `data/seen.json`: remembers postings already seen, so later runs mark fresh ones **NEW**
@@ -25,30 +49,39 @@ Output:
 
 | Source | What | How |
 |---|---|---|
-| LinkedIn | KY + US-remote, entry/associate level, last N days | public logged-out job pages, rate-limited |
+| LinkedIn | around your city + US-remote, entry/associate level, last N days | public logged-out job pages, rate-limited |
 | Himalayas | remote, US | public API |
 | Remotive | remote software-dev | public API |
 | RemoteOK | remote | public API |
 | Jobicy | remote, USA | public API |
 | We Work Remotely | remote programming | RSS |
-| HN "Who is hiring?" | this month's thread, remote/KY | Algolia HN API |
+| HN "Who is hiring?" | this month's thread, remote or near you | Algolia HN API |
 | SimplifyJobs New Grad | curated new-grad roles | GitHub JSON |
 
 **Indeed, Glassdoor, ZipRecruiter, Dice** block automated access, so the report has one-click
-pre-filtered searches for them (plus Google Jobs, Built In, Wellfound, Handshake, USAJobs and the
-Kentucky Career Center) at the top.
+pre-filtered searches for them around your city and for remote (plus Google Jobs, Built In, Wellfound,
+Handshake and USAJobs) at the top.
 
-## Tuning: `config.json`
+## Settings
 
-- `maxAgeDays`: how far back to look (default 21)
+`profile.json` (made by `npm start`, private): home city and coordinates, `maxMiles`, resume
+`skills` (skill → weight 1–10), `gpa` and `extraQueries`. Search terms are built from your strongest
+language/framework skills (e.g. "react developer") on top of the shared ones.
+
+`config.json` (shared tool settings):
+
+- `maxAgeDays`: how far back to look
 - `minScore`: hide weak matches (0–100)
 - `maxYearsRequired`: drop postings asking for more years than this
-- `maxGpaRequired`: starting value for the report's **Hide GPA above** toggle (set to `null` to start with it off). Anyone can type their own GPA in the report, and their browser remembers it
-- `includeInternships`: `false` by default (graduating Dec 2026)
-- `linkedin.queries`: search terms; `experienceLevels` `1,2,3` = internship, entry, associate
-- `titleInclude` / `titleExclude`: regexes on the job title (excludes senior/staff/lead/manager…)
-- `resumeSkills`: skill → weight; drives the match score. Update when the resume changes.
-- `local`: home coordinates, `maxMiles` radius and LinkedIn search anchors
+- `maxGpaRequired`: fallback GPA for the report's **Hide GPA above** toggle when the profile has none
+- `includeInternships`: `false` by default
+- `linkedin.queries` / `remoteBoardQueries`: shared computer-science search terms; `experienceLevels` `1,2,3` = internship, entry, associate
+- `titleInclude` / `titleExclude`: regexes on the job title (drops senior/staff/lead/manager, IT help desk, sales engineering and non-software engineering)
+- `watchlist`: companies to flag (see the scam check below)
+
+The skill dictionary (about 170 CS skills and their aliases, e.g. "k8s" → kubernetes) is in
+`src/skills.js`. US city coordinates come from the US Census Gazetteer (public domain), rebuilt with
+`node tools/build-places.mjs`.
 
 ## Applied tab
 
@@ -60,11 +93,11 @@ invite, coding test, offer or rejection arrives, and rebuilds the report. Rebuil
 
 ## Distance + strictly remote rule
 
-On-site and hybrid jobs are kept only within `local.maxMiles` (default 100 straight-line miles, about a
-2-hour drive) of `local.homeLat/homeLon`, in **any state**. Cincinnati (79 mi) and Louisville (88 mi) are in;
-Dayton (122 mi) and Paducah (250 mi) are out. Distances come from an offline city table in `src/geo.js`
-(Kentucky plus nearby Ohio, Indiana, West Virginia and Tennessee). A Kentucky location that isn't in the table
-is kept and marked "distance unknown". LinkedIn is searched around the anchors in `local.linkedinAnchors`.
+On-site and hybrid jobs are kept only within your `maxMiles` (straight-line miles) of home, in **any state**:
+from Lexington, KY a 100-mile radius takes in Cincinnati and Louisville; from Austin, TX a 40-mile radius
+takes in Round Rock but not San Antonio. Distances use about 32,000 US places from the Census Gazetteer. A
+location in your home state that can't be placed is kept and marked "distance unknown". The report's
+**Within N mi** box narrows the radius further without searching again.
 
 Outside the radius, a job must be **fully remote**. The tool reads each description for the real
 arrangement (it doesn't trust board labels, since LinkedIn's "remote" filter lets on-site jobs through):
@@ -74,7 +107,7 @@ arrangement (it doesn't trust board labels, since LinkedIn's "remote" filter let
 - **Kept:** "fully/100% remote", "remote-first", "remote within the US", "work from home", or
   postings from remote-only boards (Remotive, RemoteOK, Himalayas, Jobicy, We Work Remotely)
 - LinkedIn jobs tied to a city that never say they're remote are dropped.
-- Nearby jobs may be hybrid or on-site; the report labels them "Local (hybrid)" etc. and shows the miles.
+- Nearby jobs may be hybrid or on-site; the report labels them "In-person (hybrid)" etc. and shows the miles.
 - Each card shows the exact phrase that decided the arrangement, under "Work arrangement".
 
 ## Scam / reliability check
