@@ -5,6 +5,8 @@ const csvCell = (v) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+const whereLabel = (w = '') => w.replace(/^(Kentucky|Local)/, 'In-person');
+
 export function toCSV(jobs) {
   const cols = [
     ['Score', (j) => j.score],
@@ -81,7 +83,7 @@ export function toHTML(jobs, meta) {
     jobs.map((j) => ({
       key: jobKey(j),
       cat: jobCategory(j.title),
-      score: j.score, isNew: j.isNew, title: j.title, company: j.company, where: j.where, location: j.location,
+      score: j.score, isNew: j.isNew, title: j.title, company: j.company, where: whereLabel(j.where), location: j.location,
       payText: j.payText, payAnnual: j.payAnnual, jobType: j.jobType, seniority: j.seniority, yearsRequired: j.yearsRequired,
       degree: j.degree, benefits: j.benefits, techAsked: j.techAsked, matchedSkills: j.matchedSkills, reasons: j.reasons,
       req: j.qualifications?.required || [], pref: j.qualifications?.preferred || [], flags: j.flags, postedAt: j.postedAt,
@@ -99,7 +101,7 @@ export function toHTML(jobs, meta) {
     .join('');
   const mySkills = JSON.stringify(meta.mySkills);
   const appliedSeed = JSON.stringify(
-    (meta.applied || []).map((a) => ({ ...a, key: a.key || jobKey(a) })),
+    (meta.applied || []).map((a) => ({ ...a, where: whereLabel(a.where), key: a.key || jobKey(a) })),
   ).replace(/</g, '\\u003c');
 
   return `<!doctype html>
@@ -150,12 +152,12 @@ select.status{padding:4px 6px;font-size:13px}
 .cat{background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:5px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
 .cat.on{background:var(--accent);border-color:var(--accent);color:#fff}.cat .n{font-weight:400;opacity:.8;margin-left:4px}
 </style></head><body>
-<header><h1>Job Matches — Nearby &amp; Remote</h1>
+<header><h1>Job Matches — In-person &amp; Remote</h1>
 <div class="sub">Generated ${meta.generated} · ${jobs.length} matches (${meta.newCount} new since last run) · ranked by fit with your resume</div>
 <div class="stats">${sourceStats}</div></header>
 <div class="bar"><div class="tabs"><button class="tab on" id="tabMatches">Matches</button><button class="tab" id="tabApplied">Applied</button></div><div class="cats" id="cats"></div><div class="controls" id="controls">
 <input type="search" id="q" placeholder="Search title, company, skill…">
-<select id="where"><option value="">Nearby + Remote</option><option value="Local">Nearby only</option><option value="Remote">Remote only</option></select>
+<select id="where"><option value="">In-person + Remote</option><option value="In-person">In-person only</option><option value="Remote">Remote only</option></select>
 <select id="src"><option value="">All sources</option></select>
 <select id="sort"><option value="score">Best match</option><option value="new">Newest</option><option value="pay">Highest pay</option></select>
 <label class="ck">Min score <input type="number" id="min" value="0" min="0" max="100" style="width:64px"></label>

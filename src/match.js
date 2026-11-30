@@ -141,7 +141,7 @@ export function evaluate(job, cfg) {
     flags,
     score: Math.max(0, Math.min(100, Math.round(score))),
     where: ky
-      ? job.workMode === 'remote' ? 'Local + Remote' : `Local${job.workMode === 'hybrid' ? ' (hybrid)' : job.workMode === 'onsite' ? ' (on-site)' : ''}`
+      ? job.workMode === 'remote' ? 'In-person + Remote' : `In-person${job.workMode === 'hybrid' ? ' (hybrid)' : job.workMode === 'onsite' ? ' (on-site)' : ''}`
       : 'Remote (US)',
     distanceMi: local && !local.unknown ? local.miles : null,
     nearCity: local ? local.city : null,
