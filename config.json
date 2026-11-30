@@ -2,6 +2,7 @@
   "maxAgeDays": 30,
   "minScore": 25,
   "maxYearsRequired": 4,
+  "maxGpaRequired": 3,
   "includeInternships": false,
   "linkedin": {
     "queries": [

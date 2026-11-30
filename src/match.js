@@ -56,6 +56,20 @@ export function daysOld(job) {
   return Math.floor((Date.now() - Date.parse(job.postedAt)) / 86400000);
 }
 
+/** Lowest GPA a posting asks for, e.g. "3.5 GPA or higher" -> {gpa:3.5, preferred:false}. */
+export function gpaRequirement(text = '') {
+  let best = null;
+  const re = /gpa[^.\n]{0,30}?\b([234]\.\d{1,2})\b|\b([234]\.\d{1,2})\s*(?:\/\s*4(?:\.0)?\s*)?(?:cumulative\s+|minimum\s+|overall\s+)?(?:gpa|grade point)/gi;
+  for (const m of text.matchAll(re)) {
+    const gpa = parseFloat(m[1] || m[2]);
+    if (gpa > 4) continue;
+    const around = text.slice(Math.max(0, m.index - 80), m.index + m[0].length + 60);
+    const preferred = /prefer|a plus|is a plus|bonus|ideally|nice to have/i.test(around);
+    if (!best || gpa > best.gpa) best = { gpa, preferred };
+  }
+  return best;
+}
+
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Returns null if the job should be dropped, else the job with score + reasons. */
@@ -133,6 +147,13 @@ export function evaluate(job, cfg) {
   if (!ky && stateRestricted(job)) {
     flags.push('Remote may be limited to listed states');
     score -= 10;
+  }
+
+  // GPA minimums above yours (config maxGpaRequired) are usually auto-screened.
+  const gpa = gpaRequirement(job.description || '');
+  if (gpa && gpa.gpa > (cfg.maxGpaRequired ?? 4)) {
+    flags.push(`${gpa.preferred ? 'Prefers' : 'Requires'} ${gpa.gpa} GPA`);
+    score -= gpa.preferred ? 5 : 20;
   }
 
   if (matched.length) reasons.unshift(`Matches: ${matched.slice(0, 8).join(', ')}`);
