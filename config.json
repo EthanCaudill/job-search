@@ -143,6 +143,29 @@
     "Hivex": "Vague boilerplate postings with no company details, likely offshore outsourcing; verify before applying",
     "Mimi ?dental": "!Dental clinic in Ibadan, Nigeria listed as US-remote with AI-template job text; very likely not a real US software role",
     "Appetiser": "Real app agency (Australia/Philippines) but this posting has no job details and is likely offshore pay",
-    "Info ?Resume ?Edge": "!Resume-marketing service known for posting look-alike \"new grad\" jobs to sell resume/placement packages; not a real employer"
+    "Info ?Resume ?Edge": "!Resume-marketing service known for posting look-alike \"new grad\" jobs to sell resume/placement packages; not a real employer",
+    "Hired ?Buddy": "Generic entry-level listing with no real company details; same pattern as resume-marketing/lead-gen posters. Verify on a real careers page before applying.",
+    "Recruiter ?Forge": "Generic \"$120,000/year junior\" listing posted alongside HiredBuddy; likely lead-gen. Verify before applying."
+  },
+  "local": {
+    "_note": "On-site/hybrid jobs are kept only within maxMiles (straight-line) of home, in any state. Outside the radius a job must be fully remote. ~100 straight-line miles is about a 2-hour drive.",
+    "home": "Winchester, KY",
+    "homeLat": 37.99,
+    "homeLon": -84.18,
+    "maxMiles": 100,
+    "linkedinAnchors": [
+      {
+        "location": "Lexington, Kentucky",
+        "distance": 100
+      },
+      {
+        "location": "Cincinnati, Ohio",
+        "distance": 25
+      },
+      {
+        "location": "Louisville, Kentucky",
+        "distance": 25
+      }
+    ]
   }
 }

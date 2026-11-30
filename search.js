@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Job search automation: finds Kentucky + remote (US) jobs, ranks them against my resume,
+// Job search automation: finds jobs within commuting range of home + remote (US) jobs, ranks them against my resume,
 // and writes an HTML dashboard + CSV to ./reports.
 //   node search.js            full run (~5–8 min, mostly polite LinkedIn delays)
 //   node search.js --quick    fewer queries, for testing
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { searchLinkedIn, linkedInDetails } from './src/sources/linkedin.js';
 import { remotive, remoteOK, himalayas, jobicy, weWorkRemotely, hackerNews, simplifyNewGrad } from './src/sources/remote-boards.js';
 import { enrich, annualPay } from './src/extract.js';
-import { evaluate, dedupe, isKentucky, remoteUSOk } from './src/match.js';
+import { evaluate, dedupe, localInfo, remoteUSOk } from './src/match.js';
 import { toHTML, toCSV } from './src/report.js';
 import { vetAll, checkLive } from './src/vet.js';
 
@@ -48,7 +48,7 @@ const boardsP = Promise.all([
 
 let li = await safe('LinkedIn', () => searchLinkedIn(cfg, log, { quick }));
 // Only fetch full LinkedIn descriptions for postings that could pass the filters.
-li = li.filter((j) => titleOk(j.title) && (isKentucky(j.location, cfg) || remoteUSOk(j)));
+li = li.filter((j) => titleOk(j.title) && (localInfo(j.location, cfg) || remoteUSOk(j)));
 li.sort((a, b) => /php|laravel|angular|typescript|junior|entry|full.?stack/i.test(b.title) - /php|laravel|angular|typescript|junior|entry|full.?stack/i.test(a.title));
 const detailCap = quick ? 15 : cfg.linkedin.maxDetailFetches;
 let fetched = 0;

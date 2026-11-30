@@ -36,17 +36,17 @@ function manualLinks(kw) {
   const q = encodeURIComponent(kw);
   const p = kw.replace(/\s+/g, '+');
   return [
-    ['Indeed — Kentucky', `https://www.indeed.com/jobs?q=${p}&l=Kentucky&fromage=14`],
+    ['Indeed — within 100 mi of Lexington', `https://www.indeed.com/jobs?q=${p}&l=Lexington%2C+KY&radius=100&fromage=14`],
     ['Indeed — Remote', `https://www.indeed.com/jobs?q=${p}&l=Remote&fromage=14`],
-    ['LinkedIn — Kentucky', `https://www.linkedin.com/jobs/search/?keywords=${q}&location=Kentucky&f_E=1%2C2&f_TPR=r1209600`],
+    ['LinkedIn — within 100 mi of Lexington', `https://www.linkedin.com/jobs/search/?keywords=${q}&location=Lexington%2C%20Kentucky&distance=100&f_E=1%2C2&f_TPR=r1209600`],
     ['LinkedIn — Remote', `https://www.linkedin.com/jobs/search/?keywords=${q}&location=United%20States&f_WT=2&f_E=1%2C2&f_TPR=r1209600`],
     ['Glassdoor — Kentucky', `https://www.glassdoor.com/Job/jobs.htm?sc.keyword=${q}&locKeyword=Kentucky&fromAge=14`],
     ['Glassdoor — Remote', `https://www.glassdoor.com/Job/jobs.htm?sc.keyword=${q}&remoteWorkType=1&fromAge=14`],
-    ['ZipRecruiter — Kentucky', `https://www.ziprecruiter.com/jobs-search?search=${q}&location=Kentucky&days=14`],
+    ['ZipRecruiter — within 100 mi of Lexington', `https://www.ziprecruiter.com/jobs-search?search=${q}&location=Lexington%2C+KY&radius=100&days=14`],
     ['ZipRecruiter — Remote', `https://www.ziprecruiter.com/jobs-search?search=${q}&location=Remote+%28USA%29&days=14`],
-    ['Dice — Kentucky', `https://www.dice.com/jobs?q=${q}&location=Kentucky&filters.postedDate=SEVEN`],
+    ['Dice — within 100 mi of Lexington', `https://www.dice.com/jobs?q=${q}&location=Lexington,%20KY&radius=100&radiusUnit=mi&filters.postedDate=SEVEN`],
     ['Dice — Remote', `https://www.dice.com/jobs?q=${q}&filters.workplaceTypes=Remote&filters.postedDate=SEVEN`],
-    ['Google Jobs', `https://www.google.com/search?q=${q}+jobs+kentucky+OR+remote&ibp=htl;jobs`],
+    ['Google Jobs', `https://www.google.com/search?q=${q}+jobs+near+Lexington+KY+OR+Cincinnati+OR+remote&ibp=htl;jobs`],
     ['Built In — Remote entry-level', 'https://builtin.com/jobs/remote/dev-engineering/entry-level'],
     ['Wellfound (startups)', 'https://wellfound.com/role/r/software-engineer'],
     ['Handshake (EKU)', 'https://app.joinhandshake.com/stu/postings'],
@@ -87,7 +87,7 @@ export function toHTML(jobs, meta) {
       req: j.qualifications?.required || [], pref: j.qualifications?.preferred || [], flags: j.flags, postedAt: j.postedAt,
       ageDays: j.ageDays, sources: j.sources, alsoListedAs: j.alsoListedAs, url: j.url, industry: j.industry, applicants: j.applicants,
       snippet: (j.description || '').slice(0, 1200),
-      workMode: j.workMode || 'unknown', workModeEvidence: j.workModeEvidence || '', ats: j.ats || '',
+      distanceMi: j.distanceMi ?? null, nearCity: j.nearCity || '', workMode: j.workMode || 'unknown', workModeEvidence: j.workModeEvidence || '', ats: j.ats || '',
       trust: j.trust || 'ok', trustFlags: j.trustFlags || [], live: j.live || 'unknown',
     })),
   ).replace(/</g, '\\u003c');
@@ -150,12 +150,12 @@ select.status{padding:4px 6px;font-size:13px}
 .cat{background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:5px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
 .cat.on{background:var(--accent);border-color:var(--accent);color:#fff}.cat .n{font-weight:400;opacity:.8;margin-left:4px}
 </style></head><body>
-<header><h1>Job Matches — Kentucky &amp; Remote</h1>
+<header><h1>Job Matches — Nearby &amp; Remote</h1>
 <div class="sub">Generated ${meta.generated} · ${jobs.length} matches (${meta.newCount} new since last run) · ranked by fit with your resume</div>
 <div class="stats">${sourceStats}</div></header>
 <div class="bar"><div class="tabs"><button class="tab on" id="tabMatches">Matches</button><button class="tab" id="tabApplied">Applied</button></div><div class="cats" id="cats"></div><div class="controls" id="controls">
 <input type="search" id="q" placeholder="Search title, company, skill…">
-<select id="where"><option value="">KY + Remote</option><option value="Kentucky">Kentucky only</option><option value="Remote">Remote only</option></select>
+<select id="where"><option value="">Nearby + Remote</option><option value="Local">Nearby only</option><option value="Remote">Remote only</option></select>
 <select id="src"><option value="">All sources</option></select>
 <select id="sort"><option value="score">Best match</option><option value="new">Newest</option><option value="pay">Highest pay</option></select>
 <label class="ck">Min score <input type="number" id="min" value="0" min="0" max="100" style="width:64px"></label>
@@ -183,7 +183,7 @@ const have=t=>{const l=t.toLowerCase();return MINE.has(l)||MINE.has(l.replace('.
 function card(j){
  const wm={remote:'Fully remote',hybrid:'Hybrid',onsite:'On-site',unknown:''}[j.workMode];
  const atsTip={Greenhouse:'Quick apply (Greenhouse, 1 page)',Lever:'Quick apply (Lever, 1 page)',Ashby:'Quick apply (Ashby, 1 page)',Workday:'Workday (needs account)',LinkedIn:'',iCIMS:'iCIMS (needs account)'}[j.ats]||'';
- const facts=[j.where,wm&&!j.where.includes(wm)&&!(wm==='Fully remote'&&j.where.includes('Remote'))?wm:'',atsTip,j.payText?'<span class="f pay">'+esc(j.payText)+'</span>':'<span class="f">Pay not listed</span>',j.jobType,j.seniority,
+ const facts=[esc(j.where+(j.distanceMi!=null?' · '+j.distanceMi+' mi ('+j.nearCity+')':'')),wm&&!j.where.includes(wm)&&!(wm==='Fully remote'&&j.where.includes('Remote'))?wm:'',atsTip,j.payText?'<span class="f pay">'+esc(j.payText)+'</span>':'<span class="f">Pay not listed</span>',j.jobType,j.seniority,
   j.yearsRequired!=null?j.yearsRequired+'+ yrs exp':'',j.degree,j.ageDays!=null?(j.ageDays===0?'Today':j.ageDays+'d ago'):'',j.applicants]
   .filter(Boolean).map(f=>f.startsWith('<span')?f:'<span class="f">'+esc(f)+'</span>').join('')+j.flags.map(f=>'<span class="f warn">'+esc(f)+'</span>').join('');
  const list=a=>a.length?'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<span class="sub">Not found in posting</span>';

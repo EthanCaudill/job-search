@@ -1,4 +1,5 @@
 // Location/level filtering and resume-match scoring.
+import { distanceFromHome } from './geo.js';
 
 const US_OK = /united states|\busa?\b|u\.s\.|north america|americas|anywhere|worldwide|global|kentucky|\bky\b|\best\b|eastern time|^remote$|remote \(?us/i;
 const NON_US = /europe|\beu\b|emea|\buk\b|united kingdom|england|canada|latam|latin america|mexico|brazil|argentina|colombia|india|apac|asia|australia|germany|france|spain|poland|netherlands|portugal|philippines|africa|israel|ireland|singapore|japan|romania|ukraine|turkey|pakistan|ontario|toronto|vancouver|british columbia|quebec|montreal|alberta|calgary|ottawa|london(?!,? ky)/i;
@@ -14,6 +15,16 @@ export function stateRestricted(job) {
 export function isKentucky(loc = '', cfg) {
   if (/\bkentucky\b/i.test(loc) || /,\s*KY\b/.test(loc) || /\bKY\b/.test(loc)) return true;
   return false;
+}
+
+/**
+ * Is this job within commuting range of home? Returns {miles, city} when in range,
+ * {unknown:true} for a Kentucky location we can't place, or null when out of range / not local.
+ */
+export function localInfo(loc = '', cfg) {
+  const d = distanceFromHome(loc, cfg);
+  if (d) return d.miles <= cfg.local.maxMiles ? d : null;
+  return isKentucky(loc, cfg) ? { unknown: true, city: loc } : null;
 }
 
 export function remoteUSOk(job) {
@@ -54,7 +65,8 @@ export function evaluate(job, cfg) {
   const title = job.title || '';
   if (!title || !inc.test(title) || exc.test(title)) return null;
 
-  const ky = isKentucky(job.location, cfg);
+  const local = localInfo(job.location, cfg);
+  const ky = !!local; // "local" = within commuting range (any state); kept the old name below
   if (!ky && !strictlyRemote(job)) return null;
 
   const age = daysOld(job);
@@ -109,9 +121,11 @@ export function evaluate(job, cfg) {
     if (job.yearsPreferred >= 3) score -= 5;
     reasons.push(`${job.yearsPreferred}+ yrs preferred (not required)`);
   }
-  if (ky) {
+  if (local?.unknown) {
+    reasons.push('Kentucky, distance unknown (check the commute)');
+  } else if (local) {
     score += 5;
-    reasons.push('In Kentucky');
+    reasons.push(`${local.miles} mi from home (${local.city})`);
   }
   if (!job.description) score -= 5; // less certainty
 
@@ -127,8 +141,10 @@ export function evaluate(job, cfg) {
     flags,
     score: Math.max(0, Math.min(100, Math.round(score))),
     where: ky
-      ? job.workMode === 'remote' ? 'Kentucky + Remote' : `Kentucky${job.workMode === 'hybrid' ? ' (hybrid)' : job.workMode === 'onsite' ? ' (on-site)' : ''}`
+      ? job.workMode === 'remote' ? 'Local + Remote' : `Local${job.workMode === 'hybrid' ? ' (hybrid)' : job.workMode === 'onsite' ? ' (on-site)' : ''}`
       : 'Remote (US)',
+    distanceMi: local && !local.unknown ? local.miles : null,
+    nearCity: local ? local.city : null,
     ageDays: age,
     matchedSkills: matched,
     reasons,

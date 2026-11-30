@@ -34,7 +34,7 @@ export async function searchLinkedIn(cfg, log, { quick = false } = {}) {
   const queries = quick ? li.queries.slice(0, 3) : li.queries;
   const searches = [];
   for (const q of queries) {
-    searches.push({ q, location: 'Kentucky', remote: false });
+    for (const a of cfg.local?.linkedinAnchors || [{ location: 'Kentucky' }]) searches.push({ q, location: a.location, distance: a.distance, remote: false });
     searches.push({ q, location: 'United States', remote: true });
   }
   const found = new Map();
@@ -48,6 +48,7 @@ export async function searchLinkedIn(cfg, log, { quick = false } = {}) {
       });
       if (li.experienceLevels) params.set('f_E', li.experienceLevels);
       if (s.remote) params.set('f_WT', '2');
+      if (s.distance) params.set('distance', String(s.distance));
       const html = await get(`${BASE}/seeMoreJobPostings/search?${params}`);
       await sleep(li.delayMs);
       if (!html) break;

@@ -3,7 +3,7 @@
 > Built with Claude Code. I made the product and design calls (what counts as a good match, how to
 > spot a fake "remote" job, what the dashboard should show); AI wrote most of the code under review.
 
-Finds **Kentucky** and **remote (US)** software jobs, ranks them against my resume, and builds a
+Finds software jobs **within commuting range of home** (any state, e.g. Cincinnati) and **fully remote (US)** jobs, ranks them against my resume, and builds a
 filterable HTML report with pay, job type, seniority, years of experience asked, degree,
 benefits, requirements/qualifications, and the tech stack each posting asks for.
 
@@ -47,7 +47,7 @@ Kentucky Career Center) at the top.
 - `linkedin.queries`: search terms; `experienceLevels` `1,2,3` = internship, entry, associate
 - `titleInclude` / `titleExclude`: regexes on the job title (excludes senior/staff/lead/manager…)
 - `resumeSkills`: skill → weight; drives the match score. Update when the resume changes.
-- `kentucky.cities`: reference list of KY cities
+- `local`: home coordinates, `maxMiles` radius and LinkedIn search anchors
 
 ## Applied tab
 
@@ -57,9 +57,15 @@ each row. The daily email check also updates `data/applied.json` automatically w
 invite, coding test, offer or rejection arrives, and rebuilds the report. Rebuild by hand with
 `node build-report.js --open`.
 
-## Strictly remote rule
+## Distance + strictly remote rule
 
-Outside Kentucky, a job must be **fully remote**. The tool reads each description for the real
+On-site and hybrid jobs are kept only within `local.maxMiles` (default 100 straight-line miles, about a
+2-hour drive) of `local.homeLat/homeLon`, in **any state**. Cincinnati (79 mi) and Louisville (88 mi) are in;
+Dayton (122 mi) and Paducah (250 mi) are out. Distances come from an offline city table in `src/geo.js`
+(Kentucky plus nearby Ohio, Indiana, West Virginia and Tennessee). A Kentucky location that isn't in the table
+is kept and marked "distance unknown". LinkedIn is searched around the anchors in `local.linkedinAnchors`.
+
+Outside the radius, a job must be **fully remote**. The tool reads each description for the real
 arrangement (it doesn't trust board labels, since LinkedIn's "remote" filter lets on-site jobs through):
 
 - **Dropped:** "hybrid", "3 days a week in office", "in-office/on-site role", "must relocate",
@@ -67,7 +73,7 @@ arrangement (it doesn't trust board labels, since LinkedIn's "remote" filter let
 - **Kept:** "fully/100% remote", "remote-first", "remote within the US", "work from home", or
   postings from remote-only boards (Remotive, RemoteOK, Himalayas, Jobicy, We Work Remotely)
 - LinkedIn jobs tied to a city that never say they're remote are dropped.
-- Kentucky jobs may be hybrid or on-site; the report labels them "Kentucky (hybrid)" etc.
+- Nearby jobs may be hybrid or on-site; the report labels them "Local (hybrid)" etc. and shows the miles.
 - Each card shows the exact phrase that decided the arrangement, under "Work arrangement".
 
 ## Scam / reliability check
@@ -95,7 +101,7 @@ company's own careers page and that recruiter emails come from the company's dom
 - up to 25 pts for title fit (software/full-stack/web developer; your stack named in the title)
 - +20 for an entry/junior/new-grad/associate title (only +5 if it still asks for 3+ years); −10 for "Mid-Senior"
 - required years graded separately: ≤1 yr +8, 2 yrs 0, 3 yrs −15, 4+ yrs −25 ("preferred" years count much less)
-- +5 for Kentucky; −10 for remote roles that seem limited to specific other states
+- +5 for jobs within the radius; −10 for remote roles that seem limited to specific other states
 
 ## Agent workflow (Claude Code + MCP)
 
