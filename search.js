@@ -103,6 +103,7 @@ const meta = {
   sourceCounts,
   manualKeywords: cfg.manualSearchKeywords,
   mySkills: Object.keys(cfg.resumeSkills),
+  defaultGpa: cfg.maxGpaRequired ?? null,
   applied: existsSync(join(dataDir, 'applied.json')) ? JSON.parse(await readFile(join(dataDir, 'applied.json'), 'utf8')) : [],
 };
 const html = toHTML(jobs, meta);

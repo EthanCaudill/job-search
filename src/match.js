@@ -59,11 +59,11 @@ export function daysOld(job) {
 /** Lowest GPA a posting asks for, e.g. "3.5 GPA or higher" -> {gpa:3.5, preferred:false}. */
 export function gpaRequirement(text = '') {
   let best = null;
-  const re = /gpa[^.\n]{0,30}?\b([234]\.\d{1,2})\b|\b([234]\.\d{1,2})\s*(?:\/\s*4(?:\.0)?\s*)?(?:cumulative\s+|minimum\s+|overall\s+)?(?:gpa|grade point)/gi;
+  const re = /gpa[^.\n]{0,30}?\b([234]\.\d{1,2})\b|\b([234]\.\d{1,2})\+?\s*(?:\/\s*4(?:\.0)?\s*)?(?:cumulative\s+|minimum\s+|overall\s+)?(?:gpa|grade point)/gi;
   for (const m of text.matchAll(re)) {
     const gpa = parseFloat(m[1] || m[2]);
     if (gpa > 4) continue;
-    const around = text.slice(Math.max(0, m.index - 80), m.index + m[0].length + 60);
+    const around = text.slice(Math.max(0, m.index - 80), m.index + m[0].length + 15);
     const preferred = /prefer|a plus|is a plus|bonus|ideally|nice to have/i.test(around);
     if (!best || gpa > best.gpa) best = { gpa, preferred };
   }
@@ -149,12 +149,8 @@ export function evaluate(job, cfg) {
     score -= 10;
   }
 
-  // GPA minimums above yours (config maxGpaRequired) are usually auto-screened.
-  const gpa = gpaRequirement(job.description || '');
-  if (gpa && gpa.gpa > (cfg.maxGpaRequired ?? 4)) {
-    flags.push(`${gpa.preferred ? 'Prefers' : 'Requires'} ${gpa.gpa} GPA`);
-    score -= gpa.preferred ? 5 : 20;
-  }
+  // GPA minimum stated in the posting. The report's GPA toggle compares it with the viewer's GPA.
+  const gpaReq = gpaRequirement(job.description || '');
 
   if (matched.length) reasons.unshift(`Matches: ${matched.slice(0, 8).join(', ')}`);
   return {
@@ -168,6 +164,7 @@ export function evaluate(job, cfg) {
     nearCity: local ? local.city : null,
     ageDays: age,
     matchedSkills: matched,
+    gpaReq,
     reasons,
     isIntern,
   };

@@ -90,7 +90,7 @@ export function toHTML(jobs, meta) {
       ageDays: j.ageDays, sources: j.sources, alsoListedAs: j.alsoListedAs, url: j.url, industry: j.industry, applicants: j.applicants,
       snippet: (j.description || '').slice(0, 1200),
       distanceMi: j.distanceMi ?? null, nearCity: j.nearCity || '', workMode: j.workMode || 'unknown', workModeEvidence: j.workModeEvidence || '', ats: j.ats || '',
-      trust: j.trust || 'ok', trustFlags: j.trustFlags || [], live: j.live || 'unknown',
+      gpaReq: j.gpaReq || null, trust: j.trust || 'ok', trustFlags: j.trustFlags || [], live: j.live || 'unknown',
     })),
   ).replace(/</g, '\\u003c');
   const links = manualLinks(meta.manualKeywords)
@@ -166,6 +166,7 @@ select.status{padding:4px 6px;font-size:13px}
 <label class="ck"><input type="checkbox" id="hideRisky" checked> Hide risky</label>
 <label class="ck"><input type="checkbox" id="onlyOk"> Verified only</label>
 <label class="ck"><input type="checkbox" id="showApplied"> Show applied</label>
+<label class="ck" title="Hide jobs whose required GPA is above the GPA you enter"><input type="checkbox" id="gpaOn"> Hide GPA above</label><input type="number" id="gpa" step="0.01" min="0" max="4" placeholder="Your GPA" aria-label="Your GPA" style="width:76px">
 <span id="count" class="sub"></span></div></div>
 <main>
 <section id="appliedView" hidden>
@@ -177,17 +178,22 @@ select.status{padding:4px 6px;font-size:13px}
 <div class="links">${links}</div></div>
 <div id="list"></div></section></main>
 <script>
-const JOBS=${data};const MINE=new Set(${mySkills}.map(s=>s.toLowerCase()));
+const JOBS=${data};const DEFAULT_GPA=${JSON.stringify(meta.defaultGpa ?? null)};const MINE=new Set(${mySkills}.map(s=>s.toLowerCase()));
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const srcs=[...new Set(JOBS.flatMap(j=>j.sources.map(s=>s.name)))].sort();srcs.forEach(s=>$('src').insertAdjacentHTML('beforeend','<option>'+esc(s)+'</option>'));
 const color=s=>s>=70?'#1b8a4a':s>=50?'#2f7d9a':s>=35?'#b26a00':'#8a8f98';
 const have=t=>{const l=t.toLowerCase();return MINE.has(l)||MINE.has(l.replace('.js',''))||(l==='postgresql'&&MINE.has('postgres'))||(l==='rest'&&MINE.has('rest api'))};
+// ---- GPA toggle: the viewer enters their GPA; jobs that REQUIRE more are hidden (preferred ones get a warning) ----
+function myGpa(){const v=parseFloat($('gpa').value);return isFinite(v)&&v>0&&v<=4?v:null}
+const gpaOver=j=>{const g=myGpa();return !!(j.gpaReq&&g!=null&&j.gpaReq.gpa>g)};
+const gpaHidden=j=>$('gpaOn').checked&&gpaOver(j)&&!j.gpaReq.preferred;
+function gpaChip(j){if(!j.gpaReq)return'';const t=(j.gpaReq.preferred?'Prefers ':'Requires ')+j.gpaReq.gpa+' GPA';return '<span class="f'+(gpaOver(j)?' warn':'')+'">'+esc(t)+'</span>'}
 function card(j){
  const wm={remote:'Fully remote',hybrid:'Hybrid',onsite:'On-site',unknown:''}[j.workMode];
  const atsTip={Greenhouse:'Quick apply (Greenhouse, 1 page)',Lever:'Quick apply (Lever, 1 page)',Ashby:'Quick apply (Ashby, 1 page)',Workday:'Workday (needs account)',LinkedIn:'',iCIMS:'iCIMS (needs account)'}[j.ats]||'';
  const facts=[esc(j.where+(j.distanceMi!=null?' · '+j.distanceMi+' mi ('+j.nearCity+')':'')),wm&&!j.where.includes(wm)&&!(wm==='Fully remote'&&j.where.includes('Remote'))?wm:'',atsTip,j.payText?'<span class="f pay">'+esc(j.payText)+'</span>':'<span class="f">Pay not listed</span>',j.jobType,j.seniority,
   j.yearsRequired!=null?j.yearsRequired+'+ yrs exp':'',j.degree,j.ageDays!=null?(j.ageDays===0?'Today':j.ageDays+'d ago'):'',j.applicants]
-  .filter(Boolean).map(f=>f.startsWith('<span')?f:'<span class="f">'+esc(f)+'</span>').join('')+j.flags.map(f=>'<span class="f warn">'+esc(f)+'</span>').join('');
+  .filter(Boolean).map(f=>f.startsWith('<span')?f:'<span class="f">'+esc(f)+'</span>').join('')+j.flags.map(f=>'<span class="f warn">'+esc(f)+'</span>').join('')+gpaChip(j);
  const list=a=>a.length?'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<span class="sub">Not found in posting</span>';
  const tl={ok:'✓ Looks legit',caution:'⚠ Check first',risky:'✕ Possible scam'}[j.trust];
  const tt=j.trustFlags.join(' • ')+(j.live==='open'?' • Link verified open':j.live==='unknown'?' • Could not verify link':'');
@@ -255,11 +261,16 @@ function renderCats(){const open=JOBS.filter(j=>$('showApplied').checked||!appli
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;CAT=b.dataset.cat;try{localStorage.setItem('jobsearch.cat',CAT)}catch(e){}render()});
 function render(){const q=$('q').value.toLowerCase(),w=$('where').value,s=$('src').value,min=+$('min').value||0;
  $('tabMatches').textContent='Matches ('+JOBS.filter(j=>!appliedFor(j)).length+')';renderCats();
- let r=JOBS.filter(j=>($('showApplied').checked||!appliedFor(j))&&(CAT==='All'||j.cat===CAT)&&j.score>=min&&(!w||j.where.includes(w))&&(!s||j.sources.some(x=>x.name===s))&&(!$('onlyNew').checked||j.isNew)&&(!$('hasPay').checked||j.payText)&&(!$('hideRisky').checked||j.trust!=='risky')&&(!$('onlyOk').checked||j.trust==='ok')&&
+ let r=JOBS.filter(j=>($('showApplied').checked||!appliedFor(j))&&(CAT==='All'||j.cat===CAT)&&j.score>=min&&(!w||j.where.includes(w))&&(!s||j.sources.some(x=>x.name===s))&&(!$('onlyNew').checked||j.isNew)&&(!$('hasPay').checked||j.payText)&&(!$('hideRisky').checked||j.trust!=='risky')&&(!$('onlyOk').checked||j.trust==='ok')&&!gpaHidden(j)&&
   (!q||(j.title+' '+j.company+' '+j.techAsked.join(' ')+' '+j.location+' '+j.snippet).toLowerCase().includes(q)));
  const so=$('sort').value;r.sort(so==='new'?(a,b)=>(b.postedAt||'').localeCompare(a.postedAt||''):so==='pay'?(a,b)=>b.payAnnual-a.payAnnual:(a,b)=>b.score-a.score);
- $('count').textContent=r.length+' shown';$('list').innerHTML=r.map(card).join('')||'<div class="empty">No jobs match these filters.</div>';}
-['q','where','src','sort','min','onlyNew','hasPay','hideRisky','onlyOk','showApplied'].forEach(id=>$(id).addEventListener('input',render));render();renderApplied();
+ const gh=JOBS.filter(j=>gpaHidden(j)&&($('showApplied').checked||!appliedFor(j))).length;$('count').textContent=r.length+' shown'+(gh?' · '+gh+' hidden by GPA':'');$('list').innerHTML=r.map(card).join('')||'<div class="empty">No jobs match these filters.</div>';}
+// GPA settings are remembered in this browser; the first visit uses config.json's maxGpaRequired.
+(function(){let g=null;try{g=JSON.parse(localStorage.getItem('jobsearch.gpa')||'null')}catch(e){}
+ if(!g)g={on:DEFAULT_GPA!=null,value:DEFAULT_GPA!=null?String(DEFAULT_GPA):''};$('gpaOn').checked=!!g.on;$('gpa').value=g.value||''})();
+function saveGpa(){try{localStorage.setItem('jobsearch.gpa',JSON.stringify({on:$('gpaOn').checked,value:$('gpa').value}))}catch(e){}}
+$('gpa').addEventListener('input',()=>{if(myGpa()!=null&&!$('gpaOn').checked)$('gpaOn').checked=true;saveGpa()});$('gpaOn').addEventListener('input',saveGpa);
+['q','where','src','sort','min','onlyNew','hasPay','hideRisky','onlyOk','showApplied','gpaOn','gpa'].forEach(id=>$(id).addEventListener('input',render));render();renderApplied();
 try{if(localStorage.getItem('jobsearch.tab')==='applied')showTab('applied')}catch(e){}
 </script></body></html>`;
 }

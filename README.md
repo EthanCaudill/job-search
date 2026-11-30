@@ -43,7 +43,7 @@ Kentucky Career Center) at the top.
 - `maxAgeDays`: how far back to look (default 21)
 - `minScore`: hide weak matches (0–100)
 - `maxYearsRequired`: drop postings asking for more years than this
-- `maxGpaRequired`: postings whose GPA minimum is above this get a "Requires X GPA" warning and −20 (−5 if only preferred)
+- `maxGpaRequired`: starting value for the report's **Hide GPA above** toggle (set to `null` to start with it off). Anyone can type their own GPA in the report, and their browser remembers it
 - `includeInternships`: `false` by default (graduating Dec 2026)
 - `linkedin.queries`: search terms; `experienceLevels` `1,2,3` = internship, entry, associate
 - `titleInclude` / `titleExclude`: regexes on the job title (excludes senior/staff/lead/manager…)
@@ -102,7 +102,7 @@ company's own careers page and that recruiter emails come from the company's dom
 - up to 25 pts for title fit (software/full-stack/web developer; your stack named in the title)
 - +20 for an entry/junior/new-grad/associate title (only +5 if it still asks for 3+ years); −10 for "Mid-Senior"
 - required years graded separately: ≤1 yr +8, 2 yrs 0, 3 yrs −15, 4+ yrs −25 ("preferred" years count much less)
-- GPA minimum above `maxGpaRequired`: −20 if required, −5 if preferred, plus a warning chip on the card
+- GPA minimums don't affect the score. Each card shows a "Requires/Prefers X GPA" chip (orange when above your GPA), and the report's **Hide GPA above** toggle hides jobs that require more than the GPA you enter
 - +5 for jobs within the radius; −10 for remote roles that seem limited to specific other states
 
 ## Agent workflow (Claude Code + MCP)
