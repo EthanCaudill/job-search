@@ -57,9 +57,11 @@
     "Appetiser": "Real app agency (Australia/Philippines) but this posting has no job details and is likely offshore pay",
     "Info ?Resume ?Edge": "!Resume-marketing service known for posting look-alike \"new grad\" jobs to sell resume/placement packages; not a real employer",
     "Hired ?Buddy": "Generic entry-level listing with no real company details; same pattern as resume-marketing/lead-gen posters. Verify on a real careers page before applying.",
-    "Recruiter ?Forge": "Generic \"$120,000/year junior\" listing posted alongside HiredBuddy; likely lead-gen. Verify before applying."
+    "Recruiter ?Forge": "Generic \"$120,000/year junior\" listing posted alongside HiredBuddy; likely lead-gen. Verify before applying.",
+    "Xperteez": "!Recruiting agency in Kolkata, India with hundreds of listings across unrelated roles and unrealistic pay ($180k+ new grad, $150-$200/hr junior); the real employer is never named. Treat as a resume farm or gig marketplace."
   },
   "local": {
     "_note": "Set by profile.json (npm start). On-site/hybrid jobs are kept only within maxMiles (straight-line) of home; outside that radius a job must be fully remote."
-  }
+  },
+  "massPosterMin": 8
 }

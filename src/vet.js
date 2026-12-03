@@ -39,7 +39,7 @@ function hits(rules, text) {
 }
 
 const AGENCIES =
-  /robert half|kforce|tekwissen|prestige staffing|techclub|cybercoders|insight global|jobot|teksystems|randstad|adecco|kelly services|apex systems|motion recruitment|dice\b|tech ladies|hired\b|crossover|toptal|turing\b|braintrust|emonics|select source|kavaliro|talent solutions|staffing|recruit|consult(ing|ants)? (group|inc)|solutions inc|infotech|technologies (inc|pvt|private)|private limited|pvt\.? ltd/i;
+  /robert half|kforce|tekwissen|prestige staffing|techclub|cybercoders|insight global|jobot|teksystems|randstad|adecco|kelly services|apex systems|motion recruitment|dice\b|tech ladies|hired\b|crossover|toptal|turing\b|braintrust|emonics|select source|kavaliro|talent solutions|talent acquisition|workforce solutions|staffing|recruit|consult(ing|ants)? (group|inc)|solutions inc|infotech|technologies (inc|pvt|private)|private limited|pvt\.? ltd/i;
 const BOOTCAMP_TRAP = /revature|smoothstack|syntax technologies|sdet academy|training (and|&) placement|we will train you and place|repay(ment)? (of )?training|training (cost|bond)/i;
 const FORM_HOSTS = /forms\.gle|docs\.google\.com\/forms|bit\.ly|tinyurl|t\.me\/|wa\.me\//i;
 
@@ -58,16 +58,33 @@ export function vetJob(job, cfg = {}) {
   }
 
   const p = job.pay;
-  const entry = /junior|entry|new grad|associate|\bi\b/i.test(`${job.title} ${job.seniority || ''}`);
+  const entry = /junior|\bjr\b|entry|new grad|graduate|early career|associate|\bi\b/i.test(`${job.title} ${job.seniority || ''}`);
   if (p?.min && p.period === 'hour' && p.min >= 60 && /no (prior )?experience/i.test(text)) red.push('Very high hourly pay with no experience required');
-  if (p?.min && entry && p.period === 'year' && p.min >= 200000) yellow.push('Pay unusually high for an entry-level role');
+  // Typical US entry-level software pay is about $65k–$130k (~$30–$65/hr). Far above that is bait, not a perk.
+  if (entry && p?.min) {
+    const yr = p.period === 'hour' ? p.min * 2080 : p.period === 'month' ? p.min * 12 : p.period === 'year' ? p.min : null;
+    if (yr >= 175000) red.push(`Pay far above normal for entry level (${job.payText || '$' + Math.round(yr / 1000) + 'k/yr'}); typical is $65k–$130k`);
+    else if (yr >= 140000) yellow.push('Pay unusually high for an entry-level role');
+  }
+
+  // Third-party posters: the listing never says who you'd actually work for.
+  const desc = job.description || '';
+  const own = (job.company || '').toLowerCase()
+    .replace(/\b(inc|llc|ltd|corp|corporation|co|company|technology|technologies|tech|group|solutions|labs?|software|systems)\b\.?/g, ' ')
+    .split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  if (desc.length >= 400 && own.length && !own.some((w) => desc.toLowerCase().includes(w)))
+    yellow.push("Description never names the company");
+  if (/on behalf of (our|a|an) (client|confidential)|for (one of our|a) clients?\b(?! (success|experience|satisf|facing|deliver|relation))|our client,? (is|seeks|needs|has|a)\b|confidential client/i.test(desc)) yellow.push('Recruiter posting for an unnamed client');
 
   if (!job.description || job.description.length < 200) yellow.push('Little or no description to verify');
 
   return { red, yellow };
 }
 
-const SOFT = /staffing agency|little or no description/i;
+// Soft signals: shown on the card, but on their own they don't change the rating (real companies trip them too).
+const SOFT = /staffing agency|little or no description|never names the company|mass poster/i;
+// Weak signals that only matter in combination with something else.
+const WEAK = /never names the company|mass poster/i;
 
 /** Vet every job, including cross-posting checks (same template text under different companies). */
 export function vetAll(jobs, cfg = {}) {
@@ -82,8 +99,21 @@ export function vetAll(jobs, cfg = {}) {
     const fp = fingerprint(j);
     if (fp) byFp.set(fp, [...(byFp.get(fp) || []), j]);
   }
+  // Mass posters: one "company" with many listings in a single search is usually a resume farm or gig marketplace.
+  const coKey = (j) => (j.company || '').toLowerCase().trim();
+  const perCo = new Map();
+  for (const j of jobs) perCo.set(coKey(j), (perCo.get(coKey(j)) || 0) + 1);
+  const massMin = cfg.massPosterMin ?? 8;
   for (const j of jobs) {
     const { red, yellow } = vetJob(j, cfg);
+    const n = perCo.get(coKey(j)) || 0;
+    if (n >= massMin) yellow.push(`Mass poster: ${n} listings from this company in one search (often a resume farm or gig marketplace)`);
+    // Several independent warning signs together are a pattern, not a coincidence.
+    const weak = yellow.filter((y) => WEAK.test(y)).length;
+    if (weak === 2) yellow.push('Unnamed employer posting in bulk');
+    const serious = yellow.filter((y) => !SOFT.test(y)).length;
+    if (!red.length && (serious >= 2 || (serious >= 1 && weak >= 1 && yellow.some((y) => /pay unusually high|unnamed employer/i.test(y)))))
+      red.unshift('Several warning signs together');
     const fp = fingerprint(j);
     const twins = fp ? byFp.get(fp).filter((o) => o !== j && o.company !== j.company) : [];
     if (twins.length) red.push(`Same word-for-word text as a posting from “${twins[0].company}” (likely fake/templated)`);

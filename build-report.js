@@ -7,11 +7,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toHTML } from './src/report.js';
 import { loadConfig } from './src/config.js';
+import { vetAll } from './src/vet.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const read = async (p, fallback) => (existsSync(p) ? JSON.parse(await readFile(p, 'utf8')) : fallback);
 const jobs = await read(join(ROOT, 'data', 'latest.json'), []);
 const cfg = loadConfig();
+// Re-run the scam / legitimacy checks so rule or watchlist changes apply without a new search.
+vetAll(jobs, cfg);
+await writeFile(join(ROOT, 'data', 'latest.json'), JSON.stringify(jobs, null, 1));
 const meta = await read(join(ROOT, 'data', 'meta.json'), { newCount: 0, sourceCounts: {}, manualKeywords: cfg.manualSearchKeywords });
 meta.mySkills = Object.keys(cfg.resumeSkills || {});
 meta.defaultGpa = cfg.maxGpaRequired ?? null;

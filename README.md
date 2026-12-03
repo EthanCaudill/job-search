@@ -118,10 +118,15 @@ are dead or "no longer accepting applications" are removed automatically.
 
 - **Risky:** contact via Telegram/WhatsApp, equipment-purchase/check-deposit scams, upfront fees,
   crypto/gift-card pay, reshipping, asking for SSN/bank info, train-and-place repayment programs,
-  word-for-word text reused by a different company, or watchlist entries starting with `!`
+  word-for-word text reused by a different company, entry-level pay far above normal (about $175k+/yr
+  or $85+/hr for a junior / new-grad title), several warning signs at once, or watchlist entries starting with `!`
 - **Caution:** free-email recruiters, "no experience needed", urgency pressure, AI-training gig
-  work, talent-pool/future postings, unnamed companies, Google-Form applications, watchlist entries
-- **Info only:** staffing agencies (real jobs through a middleman), thin descriptions
+  work, talent-pool/future postings, unnamed companies, recruiters posting for an unnamed client,
+  entry-level pay that's unusually high ($140k+), Google-Form applications, watchlist entries
+- **Info only:** staffing agencies (real jobs through a middleman), thin descriptions, descriptions that
+  never name the company, and mass posters (`massPosterMin`, default 8 listings in one search). These
+  don't change the badge alone, but they push a posting to risky when combined with other warning signs.
+- `node build-report.js` re-runs these checks on the saved results, so rule and watchlist changes apply without a new search.
 - Anti-scam disclaimers ("we will never contact you on WhatsApp") are recognized and not flagged.
 - Add companies to `watchlist` in `config.json` (regex → reason; prefix the reason with `!` to mark it risky).
 - `node recheck.js --open` re-screens the last results without searching again.
