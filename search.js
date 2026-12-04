@@ -16,6 +16,7 @@ import { enrich, annualPay } from './src/extract.js';
 import { evaluate, dedupe, localInfo, remoteUSOk } from './src/match.js';
 import { toHTML, toCSV } from './src/report.js';
 import { vetAll, checkLive } from './src/vet.js';
+import { bigCompanies } from './src/sources/big-companies.js';
 import { loadConfig } from './src/config.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -47,6 +48,7 @@ const boardsP = Promise.all([
   safe('We Work Remotely', () => weWorkRemotely(cfg, log)),
   safe('Hacker News', () => hackerNews(cfg, log)),
   safe('Simplify', () => simplifyNewGrad(cfg, log)),
+  safe('Big companies', () => bigCompanies(cfg, log, { quick })),
 ]);
 
 let li = await safe('LinkedIn', () => searchLinkedIn(cfg, log, { quick }));

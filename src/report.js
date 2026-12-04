@@ -181,7 +181,7 @@ const gpaOver=j=>{const g=myGpa();return !!(j.gpaReq&&g!=null&&j.gpaReq.gpa>g)};
 const gpaHidden=j=>$('gpaOn').checked&&gpaOver(j)&&!j.gpaReq.preferred;
 function gpaChip(j){if(!j.gpaReq)return'';const t=(j.gpaReq.preferred?'Prefers ':'Requires ')+j.gpaReq.gpa+' GPA';return '<span class="f'+(gpaOver(j)?' warn':'')+'">'+esc(t)+'</span>'}
 // ---- Miles filter: in-person / hybrid jobs farther than this are hidden (remote-OK jobs always show) ----
-const tooFar=j=>{const m=parseFloat($('maxMi').value);return isFinite(m)&&j.distanceMi!=null&&j.distanceMi>m&&!/Remote/.test(j.where)};
+const tooFar=j=>{const m=parseFloat($('maxMi').value);return isFinite(m)&&j.distanceMi!=null&&j.distanceMi>m&&!/Remote|neighboring state/.test(j.where)};
 function card(j){
  const wm={remote:'Fully remote',hybrid:'Hybrid',onsite:'On-site',unknown:''}[j.workMode];
  const atsTip={Greenhouse:'Quick apply (Greenhouse, 1 page)',Lever:'Quick apply (Lever, 1 page)',Ashby:'Quick apply (Ashby, 1 page)',Workday:'Workday (needs account)',LinkedIn:'',iCIMS:'iCIMS (needs account)'}[j.ats]||'';

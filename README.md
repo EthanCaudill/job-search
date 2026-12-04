@@ -57,6 +57,17 @@ Output:
 | We Work Remotely | remote programming | RSS |
 | HN "Who is hiring?" | this month's thread, remote or near you | Algolia HN API |
 | SimplifyJobs New Grad | curated new-grad roles | GitHub JSON |
+| Big companies | entry-level software roles straight from Amazon, Google, Microsoft, Apple, Netflix, NVIDIA, Salesforce, Capital One, Adobe, Stripe, Airbnb and more | each company's own careers site (`bigCompanies` in config.json) |
+
+**Big companies** (shown with source "Company site") are filtered harder than board jobs:
+only entry-level titles (Software Engineer I, Junior, New Grad, Early Career, University Graduate, Amazon's
+unlevelled "Software Development Engineer"), at most `bigCompanyMaxYears` (default 1) years asked, and
+either fully remote or in-person/hybrid in **your home state or a state that borders it**
+(`bigCompanyNeighborStates`; from Kentucky: OH, IN, IL, MO, TN, VA, WV). These are labeled
+"In-person (neighboring state)" and aren't hidden by the **Within N mi** box. Add a company to `bigCompanies` by
+the careers system it uses: `workday` (`tenant`, `wd`, `site` from its myworkdayjobs.com URL), `greenhouse`
+(`board`), `eightfold` (`host`, `domain`), or the built-in `amazon`, `google`, `apple`. Meta has no public
+listing feed, so it isn't included. Careers sites rate-limit hard, so companies are searched one at a time.
 
 **Indeed, Glassdoor, ZipRecruiter, Dice** block automated access, so the report has one-click
 pre-filtered searches for them around your city and for remote (plus Google Jobs, Built In, Wellfound,

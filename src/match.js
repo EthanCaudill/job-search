@@ -1,5 +1,5 @@
 // Location/level filtering and resume-match scoring.
-import { distanceFromHome, STATE_FULL } from './geo.js';
+import { distanceFromHome, STATE_FULL, inNeighborRegion } from './geo.js';
 import { skillRegex } from './skills.js';
 import { jobCategory } from './category.js';
 
@@ -83,9 +83,16 @@ export function evaluate(job, cfg) {
   const title = job.title || '';
   if (!title || !inc.test(title) || exc.test(title)) return null;
 
-  const local = localInfo(job.location, cfg);
+  let local = localInfo(job.location, cfg);
+  // Big companies (from their own careers sites): in-person is OK anywhere in your home state or a state next to it.
+  if (!local && job.bigCo && cfg.bigCompanyNeighborStates !== false && !strictlyRemote(job)) {
+    const region = inNeighborRegion(job.location, cfg);
+    if (region) local = { miles: region.miles, city: region.city, region: true };
+  }
   const ky = !!local; // "local" = within commuting range (any state); kept the old name below
   if (!ky && !strictlyRemote(job)) return null;
+  // Big-company listings must be truly entry level: at most 1 year asked.
+  if (job.bigCo && job.yearsRequired != null && job.yearsRequired > (cfg.bigCompanyMaxYears ?? 1)) return null;
 
   const age = daysOld(job);
   if (age != null && age > cfg.maxAgeDays) return null;
@@ -146,6 +153,8 @@ export function evaluate(job, cfg) {
   }
   if (local?.unknown) {
     reasons.push(`${STATE_FULL[cfg.local.homeState] || 'Home state'}, distance unknown (check the commute)`);
+  } else if (local?.region) {
+    reasons.push(`In a neighboring state: ${local.city}${local.miles != null ? ` (${local.miles} mi)` : ''}`);
   } else if (local) {
     score += 5;
     reasons.push(`${local.miles} mi from home (${local.city})`);
@@ -167,7 +176,7 @@ export function evaluate(job, cfg) {
     flags,
     score: Math.max(0, Math.min(100, Math.round(score))),
     where: ky
-      ? job.workMode === 'remote' ? 'In-person + Remote' : `In-person${job.workMode === 'hybrid' ? ' (hybrid)' : job.workMode === 'onsite' ? ' (on-site)' : ''}`
+      ? job.workMode === 'remote' ? 'In-person + Remote' : `In-person${local?.region ? ' (neighboring state)' : ''}${job.workMode === 'hybrid' ? ' (hybrid)' : job.workMode === 'onsite' ? ' (on-site)' : ''}`
       : 'Remote (US)',
     distanceMi: local && !local.unknown ? local.miles : null,
     nearCity: local ? local.city : null,

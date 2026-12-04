@@ -63,5 +63,157 @@
   "local": {
     "_note": "Set by profile.json (npm start). On-site/hybrid jobs are kept only within maxMiles (straight-line) of home; outside that radius a job must be fully remote."
   },
-  "massPosterMin": 8
+  "massPosterMin": 8,
+  "bigCompanies": [
+    {
+      "name": "Amazon",
+      "type": "amazon"
+    },
+    {
+      "name": "Google",
+      "type": "google"
+    },
+    {
+      "name": "Microsoft",
+      "type": "eightfold",
+      "host": "apply.careers.microsoft.com",
+      "domain": "microsoft.com",
+      "plainIsEntry": true
+    },
+    {
+      "name": "Apple",
+      "type": "apple"
+    },
+    {
+      "name": "Netflix",
+      "type": "eightfoldV2",
+      "host": "explore.jobs.netflix.net",
+      "domain": "netflix.com"
+    },
+    {
+      "name": "NVIDIA",
+      "type": "workday",
+      "tenant": "nvidia",
+      "wd": "wd5",
+      "site": "NVIDIAExternalCareerSite"
+    },
+    {
+      "name": "Salesforce",
+      "type": "workday",
+      "tenant": "salesforce",
+      "wd": "wd12",
+      "site": "External_Career_Site"
+    },
+    {
+      "name": "Capital One",
+      "type": "workday",
+      "tenant": "capitalone",
+      "wd": "wd12",
+      "site": "Capital_One"
+    },
+    {
+      "name": "Adobe",
+      "type": "workday",
+      "tenant": "adobe",
+      "wd": "wd5",
+      "site": "external_experienced"
+    },
+    {
+      "name": "Intel",
+      "type": "workday",
+      "tenant": "intel",
+      "wd": "wd1",
+      "site": "External"
+    },
+    {
+      "name": "Walmart",
+      "type": "workday",
+      "tenant": "walmart",
+      "wd": "wd5",
+      "site": "WalmartExternal",
+      "enabled": false,
+      "_note": "Workday site name returns 422; find the right site path before enabling"
+    },
+    {
+      "name": "Mastercard",
+      "type": "workday",
+      "tenant": "mastercard",
+      "wd": "wd1",
+      "site": "CorporateCareers"
+    },
+    {
+      "name": "PayPal",
+      "type": "workday",
+      "tenant": "paypal",
+      "wd": "wd1",
+      "site": "jobs"
+    },
+    {
+      "name": "Stripe",
+      "type": "greenhouse",
+      "board": "stripe"
+    },
+    {
+      "name": "Airbnb",
+      "type": "greenhouse",
+      "board": "airbnb"
+    },
+    {
+      "name": "Pinterest",
+      "type": "greenhouse",
+      "board": "pinterest"
+    },
+    {
+      "name": "Datadog",
+      "type": "greenhouse",
+      "board": "datadog"
+    },
+    {
+      "name": "Cloudflare",
+      "type": "greenhouse",
+      "board": "cloudflare"
+    },
+    {
+      "name": "Coinbase",
+      "type": "greenhouse",
+      "board": "coinbase"
+    },
+    {
+      "name": "Robinhood",
+      "type": "greenhouse",
+      "board": "robinhood"
+    },
+    {
+      "name": "Dropbox",
+      "type": "greenhouse",
+      "board": "dropbox"
+    },
+    {
+      "name": "Figma",
+      "type": "greenhouse",
+      "board": "figma"
+    },
+    {
+      "name": "Discord",
+      "type": "greenhouse",
+      "board": "discord"
+    },
+    {
+      "name": "Reddit",
+      "type": "greenhouse",
+      "board": "reddit"
+    },
+    {
+      "name": "Lyft",
+      "type": "greenhouse",
+      "board": "lyft"
+    },
+    {
+      "name": "Instacart",
+      "type": "greenhouse",
+      "board": "instacart"
+    }
+  ],
+  "bigCompanyNeighborStates": true,
+  "bigCompanyMaxYears": 1
 }
