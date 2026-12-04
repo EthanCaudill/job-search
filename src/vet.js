@@ -60,11 +60,11 @@ export function vetJob(job, cfg = {}) {
   const p = job.pay;
   const entry = /junior|\bjr\b|entry|new grad|graduate|early career|associate|\bi\b/i.test(`${job.title} ${job.seniority || ''}`);
   if (p?.min && p.period === 'hour' && p.min >= 60 && /no (prior )?experience/i.test(text)) red.push('Very high hourly pay with no experience required');
-  // Typical US entry-level software pay is about $65k–$130k (~$30–$65/hr). Far above that is bait, not a perk.
+  // Typical US entry-level software pay is about $65k–$130k (~$30–$65/hr). High pay can be real (big tech, finance),
+  // so it only ever means "check first": it never hides a job or counts toward the scam rule.
   if (entry && p?.min) {
     const yr = p.period === 'hour' ? p.min * 2080 : p.period === 'month' ? p.min * 12 : p.period === 'year' ? p.min : null;
-    if (yr >= 175000) red.push(`Pay far above normal for entry level (${job.payText || '$' + Math.round(yr / 1000) + 'k/yr'}); typical is $65k–$130k`);
-    else if (yr >= 140000) yellow.push('Pay unusually high for an entry-level role');
+    if (yr >= 140000) yellow.push(`Pay unusually high for entry level (${job.payText || '$' + Math.round(yr / 1000) + 'k/yr'}; typical is $65k–$130k): could be real, verify the employer`);
   }
 
   // Third-party posters: the listing never says who you'd actually work for.
@@ -111,8 +111,8 @@ export function vetAll(jobs, cfg = {}) {
     // Several independent warning signs together are a pattern, not a coincidence.
     const weak = yellow.filter((y) => WEAK.test(y)).length;
     if (weak === 2) yellow.push('Unnamed employer posting in bulk');
-    const serious = yellow.filter((y) => !SOFT.test(y)).length;
-    if (!red.length && (serious >= 2 || (serious >= 1 && weak >= 1 && yellow.some((y) => /pay unusually high|unnamed employer/i.test(y)))))
+    const serious = yellow.filter((y) => !SOFT.test(y) && !/^pay unusually high/i.test(y)).length;
+    if (!red.length && (serious >= 2 || (serious >= 1 && weak >= 1 && yellow.some((y) => /unnamed employer/i.test(y)))))
       red.unshift('Several warning signs together');
     const fp = fingerprint(j);
     const twins = fp ? byFp.get(fp).filter((o) => o !== j && o.company !== j.company) : [];
